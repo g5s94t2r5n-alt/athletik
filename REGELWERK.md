@@ -258,14 +258,25 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
   und hebt den Wdh.-Bereich an (z. B. 14–20). Auch hohe Wdh. nahe am Muskelversagen bauen Muskeln
   auf (Schoenfeld 2021).
 - **Wochen-Check (Coach) ohne KI:** wertet die letzten 7–14 Tage nach festen Regeln aus:
-  - Regelmäßigkeit: Einheiten gegenüber Plan. Nachgetragene Trainings (HIIT, Yoga, Padel, Teamtraining …) zählen als vollwertige Einheiten. Mehr Sätze pro Muskel gibt es aber nur, wenn die Kraft-Einheiten selbst (aus dem Plan oder nachgetragenes Krafttraining) regelmäßig stattfinden. Claude bekommt die Liste der nachgetragenen Trainings der letzten 14 Tage.
-  - Sätze pro Muskel im Mittel von 2 Wochen: unter dem Ziel → +2 Sätze/Woche (nur bei regelmäßigem
-    Training), über 20 → −2.
-  - Kraftentwicklung: geschätztes 1RM steigt, stagniert oder sinkt.
+  - Regelmäßigkeit: Einheiten gegenüber Plan. Nachgetragene Trainings (HIIT, Yoga, Padel, Teamtraining …) zählen als vollwertige Einheiten. Mehr Sätze pro Muskel gibt es grundsätzlich, wenn die Kraft-Einheiten selbst (aus dem Plan oder nachgetragenes Krafttraining) regelmäßig stattfinden – Ausnahme siehe nächster Punkt. Claude bekommt die Liste der nachgetragenen Trainings der letzten 14 Tage.
+  - Sätze pro Muskel im Mittel von 2 Wochen: unter dem Ziel → +2 Sätze/Woche bei regelmäßigem
+    Training, über 20 → −2. Wird ein Muskel 2 Wochen in Folge trainiert, liegt aber jeweils unter dem Ziel, und passen die
+    Rückmeldungen (Anstrengung „passend“ oder „leicht“, nichts „zu schwer“, keine Gelenk-
+    oder Muskelbeschwerden), gibt es die Erhöhung auch bei unregelmäßigem Training – dann mehr Sätze
+    pro Einheit. Unter 5 Sätzen/Woche mit passenden Rückmeldungen +4 statt +2 (Dosis-Wirkung,
+    Schoenfeld et al. 2017). In einer Deload-Woche oder wenn der Check einen Deload auslöst: keine Erhöhung.
+  - Kraftentwicklung: geschätztes 1RM steigt, stagniert oder sinkt – nur bei Kraftübungen. Halte-,
+    Gleichgewichts-, Ausgleichs-, Rumpf- und Bandübungen (z. B. Einbeinstand, Y-T-W) bekommen kein
+    geschätztes 1RM und lösen keinen „Leistung gesunken“-Befund aus (Epley gilt nur für belastete Sätze
+    mit wenigen Wdh.). Gilt auch für die Trends, die Claude bekommt.
   - Ermüdung: Leistung bei ≥ 2 Übungen um ≥ 5 % gesunken oder mehrfach viele Sätze unter dem
     Wdh.-Ziel → 6 Tage Deload.
   - Belastungssprung bei nachgetragenen Trainings: > 50 % mehr als in der Vorwoche.
   - Läufe: Anzahl, langer Lauf, Anteil harter Läufe.
+  - Ausdauerreize (Ziele mit Finisher: Muskelaufbau & Athletik, Fitness, Abnehmen): Ziel 2 in 7 Tagen
+    (Wilson et al. 2012). Gezählt werden erledigte Finisher/Zone-2-Blöcke, Läufe und nachgetragene
+    Ausdauer ab „mittel“ oder ≥ 30 min. Weniger als 2 → Befund und konkreter Vorschlag: 1× Intervalle
+    (z. B. 4 × 4 min) und/oder 1× 30–40 min Zone 2, je nachdem, was fehlt. Nicht in der Deload-Woche.
   - Sportart: Teamtrainings, Nordic Curls.
   - Körpergewicht/-zusammensetzung und Ausgleich bei Beschwerden.
 

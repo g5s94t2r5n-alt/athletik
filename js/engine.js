@@ -1145,6 +1145,8 @@ const paceOf = (r) => (r.km >= 3 && r.min > 0 ? r.min / r.km : null);
 const RECORD_SLOTS = ['squat', 'hinge', 'lunge', 'hpush', 'hpull', 'vpush', 'vpull', 'knee_flexion', 'quad_iso', 'calf', 'chest_iso', 'side_delt', 'biceps', 'triceps'];
 const NO_RECORD = ['ytw_bw'];
 export const recordEligible = (ex) => !!ex && ex.cat === 'strength' && ex.load !== 'none' && RECORD_SLOTS.includes(ex.slot) && !ex.equip.includes('band') && !NO_RECORD.includes(ex.id);
+// Kraftverlauf (geschätztes 1RM) nur, wo Epley Sinn ergibt: Kraftübungen ohne Halteübungen (Sekunden)
+export const trendable = (ex) => recordEligible(ex) && ex.unit !== 's';
 // Bester Satz: Körpergewicht = meiste Wdh. (bei Gleichstand mehr Zusatzgewicht), sonst höchstes geschätztes 1RM
 const betterSet = (a, b) => (a.bw ? a.r > b.r || (a.r === b.r && a.w > b.w) : a.e1rm > b.e1rm);
 
@@ -1701,26 +1703,43 @@ export function ruleReview(data, date = todayISO()) {
   add(total7 >= planned ? 'good' : total7 >= planned - 1 ? 'info' : 'warn', unitsText);
   if (!regular) tips.push(`Regelmäßigkeit vor Umfang: Versuch, die ${planned} Einheiten pro Woche einzuhalten – sonst lieber Tage reduzieren (Mehr → Profil).`);
 
-  // 2. Sätze pro Muskel (Mittel der letzten 2 Wochen), nur bei Zielen mit Volumen-Fokus und regelmäßigem Training
+  // Rückmeldungen der letzten Einheiten (Anstrengung aus den Wdh.) und Beschwerden der letzten 2 Wochen
+  const efforts = data.sessions.filter((s) => age(s.date) >= 0 && age(s.date) < 14).slice(-4).map(effortOf);
+  const rated = efforts.filter(Boolean);
+  const complaints = sess14.some((s) => s.feedback && ((s.feedback.pain || []).length || (s.feedback.strain || []).length))
+    || painFocus(data, date).some((f) => !f.permanent) || strainFocus(data, date).some((f) => f.phase < 3);
+  const feedbackOk = rated.length > 0 && !rated.includes('too_hard') && !complaints;
+
+  // 2. Sätze pro Muskel (Mittel der letzten 2 Wochen), nur bei Zielen mit Volumen-Fokus.
+  // Mehr Sätze bei regelmäßigem Training – oder wenn ein Muskel 2 Wochen in Folge unter Ziel liegt und die
+  // Rückmeldungen passen (keine Überlastung, keine Beschwerden): dann mehr Sätze pro Einheit, auch wenn
+  // Einheiten ausfallen. Unter 5 Sätzen +4 (Dosis-Wirkung: Schoenfeld et al. 2017).
   const vol = weeklyVolume(data, 14, date);
+  const vol1 = weeklyVolume(data, 7, date); const vol2 = weeklyVolume(data, 7, plusDays(date, -7));
   const lower = data.profile.days <= 2 ? 6 : goal.minSets || 10;
   if (goal.volumeFocus && sess14.length >= 2) {
     const low = []; const high = [];
     ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess', 'bizeps', 'trizeps'].forEach((m) => {
       const v = vol[m] / 2;
       const min = ['bizeps', 'trizeps'].includes(m) ? Math.min(lower, 6) : lower;
-      if (v < min - 1) low.push([m, v, min]);
+      // in beiden Wochen trainiert, aber jeweils unter Ziel (ein ganz ausgelassener Muskel braucht Einheiten, nicht mehr Sätze)
+      if (v < min - 1) low.push({ m, v, min, twoWeeks: vol1[m] > 0 && vol2[m] > 0 && vol1[m] < min && vol2[m] < min });
       if (v > 20) high.push([m, v]);
     });
-    if (planRegular && !deload) low.slice(0, 4).forEach(([m, v, min]) => volumeAdjust.push({ muscle: m, delta: 2, reason: `Ø ${fmt1(v)} Sätze/Woche – Ziel mindestens ${min}.` }));
+    const raise = deload ? [] : low.filter((x) => planRegular || (feedbackOk && x.twoWeeks));
+    raise.slice(0, 4).forEach(({ m, v, min, twoWeeks }) => volumeAdjust.push({
+      muscle: m, delta: v < 5 && feedbackOk && twoWeeks ? 4 : 2,
+      reason: `Ø ${fmt1(v)} Sätze/Woche – Ziel mindestens ${min}.${planRegular ? '' : ' Rückmeldungen passen: mehr Sätze pro Einheit, auch wenn mal eine ausfällt.'}`,
+    }));
     high.forEach(([m, v]) => volumeAdjust.push({ muscle: m, delta: -2, reason: `Ø ${fmt1(v)} Sätze/Woche – über 20 bringt kaum mehr und kostet Erholung.` }));
-    if (low.length) add(planRegular ? 'warn' : 'info', `Unter dem Zielvolumen: ${low.map(([m, v]) => `${MUSCLES[m]} ${fmt1(v)}`).join(', ')} Sätze/Woche.`);
+    if (low.length) add(raise.length ? 'warn' : 'info', `Unter dem Zielvolumen: ${low.map((x) => `${MUSCLES[x.m]} ${fmt1(x.v)}`).join(', ')} Sätze/Woche.`);
     else add('good', `Alle großen Muskeln im Zielbereich (≥ ${lower} Sätze/Woche).`);
   }
 
-  // 3. Kraftentwicklung (geschätztes 1RM)
+  // 3. Kraftentwicklung (geschätztes 1RM) – nur Kraftübungen: Halte-, Gleichgewichts-, Ausgleichs- und
+  // Bandübungen liefern mit Epley Scheinwerte und Fehlalarme (Epley gilt für belastete Sätze mit wenigen Wdh.)
   const up = []; const flat = []; const down = [];
-  trackedExercises(data).slice(0, 10).forEach((ex) => {
+  trackedExercises(data).filter(trendable).slice(0, 10).forEach((ex) => {
     const ser = exerciseSeries(data, ex.id).filter((x) => age(x.date) >= 0);
     if (ser.length < 3) return;
     const last = Math.max(...ser.slice(-2).map((x) => x.e1rm));
@@ -1734,10 +1753,10 @@ export function ruleReview(data, date = todayISO()) {
   if (flat.length) add('info', `Stagniert: ${flat.slice(0, 4).join(', ')} – die App wählt dafür automatisch eine Variante.`);
   if (down.length) add('warn', `Leistung gesunken: ${down.slice(0, 4).join(', ')}.`);
 
-  // 4. Ermüdung → Deload
-  const efforts = data.sessions.filter((s) => age(s.date) >= 0 && age(s.date) < 14).slice(-4).map(effortOf);
+  // 4. Ermüdung → Deload (dann keine zusätzlichen Sätze)
   const hardCount = efforts.filter((e) => e === 'too_hard').length;
   const deloadNow = !deload && week !== 4 && (down.length >= 2 || hardCount >= 2);
+  if (deloadNow) for (let i = volumeAdjust.length - 1; i >= 0; i--) if (volumeAdjust[i].delta > 0) volumeAdjust.splice(i, 1);
   if (deloadNow) add('warn', `Ermüdungszeichen (${down.length >= 2 ? 'Leistung bei mehreren Übungen gesunken' : 'mehrfach viele Sätze unter dem Wdh.-Ziel'}) – die nächsten 6 Tage Deload.`);
   else if (efforts.filter((e) => e === 'easy').length >= 3) add('info', 'Zuletzt oft am oberen Wdh.-Ende – die Gewichte steigen automatisch, gern etwas mutiger einsteigen.');
 
@@ -1757,6 +1776,28 @@ export function ruleReview(data, date = todayISO()) {
     const r14 = recentActivities(data, 14, date).filter((a) => a.type === 'jogging');
     const hardShare = r14.length >= 4 ? r14.filter((a) => a.intensity === 'hart').length / r14.length : null;
     if (hardShare != null && hardShare > 0.4 && ['endurance', 'marathon'].includes(goal.id)) tips.push(`Zuletzt ${Math.round(hardShare * 100)} % harte Läufe – polarisiert heißt etwa 80 % locker.`);
+  }
+
+  // 6b. Ausdauerreize (Ziele mit Athletik/Ausdauer-Anteil): ~2 pro Woche halten die aerobe Fitness, ohne den
+  // Muskelaufbau messbar zu stören (Wilson et al. 2012) – 1× Intervalle, 1× Zone 2. Gezählt: erledigte
+  // Finisher/Zone-2-Blöcke, Läufe und nachgetragene Ausdauer (ab mittel oder ≥ 30 min).
+  let cardioMissing = false;
+  if (goal.finisher && !deload) {
+    const stim = [];
+    sess7.forEach((s) => s.blocks.filter((b) => b.type === 'conditioning' && b.items.some((it) => it.done || (it.sets || []).some((x) => x.done)))
+      .forEach((b) => stim.push(b.items.some((it) => COND.zone2.includes(it.exId)) ? 'easy' : 'hard')));
+    recentActivities(data, 7, date).filter((a) => ACT[a.type]?.cardio && (a.intensity !== 'leicht' || Number(a.minutes) >= 30))
+      .forEach((a) => stim.push(a.intensity === 'leicht' ? 'easy' : a.intensity === 'hart' ? 'hard' : 'mid'));
+    if (stim.length >= 2) add('good', `${stim.length} Ausdauerreize in den letzten 7 Tagen (Ziel 2).`);
+    else {
+      cardioMissing = true;
+      const needHard = !stim.some((x) => x !== 'easy'); const needEasy = !stim.some((x) => x !== 'hard');
+      const todo = stim.length === 0 ? '1× Intervalle (z. B. 4 × 4 min zügig) und 1× 30–40 min locker in Zone 2'
+        : needHard ? 'noch 1× Intervalle (z. B. 4 × 4 min zügig oder 6–10 × 30 s schnell)'
+          : needEasy ? 'noch 1× 30–40 min locker in Zone 2' : 'noch 1× Intervalle oder 30–40 min locker in Zone 2';
+      add(stim.length ? 'info' : 'warn', `${stim.length} von 2 Ausdauerreizen in den letzten 7 Tagen.`);
+      tips.unshift(`Ausdauer ergänzen: ${todo} – als Finisher, Laufeinheit (Andere Einheit) oder nachgetragen (Rad, Schwimmen …).`);
+    }
   }
 
   // 7. Sportart: Prävention und Teamtraining
@@ -1795,6 +1836,7 @@ export function ruleReview(data, date = todayISO()) {
     : !regular ? `Regelmäßig trainieren: ${planned} Einheiten pro Woche.`
       : volumeAdjust.some((v) => v.delta > 0) ? `Mehr Sätze für ${volumeAdjust.filter((v) => v.delta > 0).map((v) => MUSCLES[v.muscle]).join(', ')}.`
         : deload ? 'Deload-Woche: erholen, Technik sauber halten.'
+          : cardioMissing ? 'Zwei Ausdauerreize einplanen: 1× Intervalle, 1× 30–40 min Zone 2.'
           : 'Weiter so – Gewichte und Wiederholungen langsam steigern.';
   const warns = findings.filter((f) => f.kind === 'warn').length;
   const summary = deloadNow ? 'Deine Werte zeigen Ermüdung – Zeit für eine Erholungswoche.'
@@ -1817,7 +1859,7 @@ export function aiContext(data) {
       ...(s.logged ? {} : { ziel: `${it.lo}-${it.hi}` }),
     })),
   }));
-  const trends = trackedExercises(data).slice(0, 12).map((ex) => {
+  const trends = trackedExercises(data).filter(trendable).slice(0, 12).map((ex) => {
     const ser = exerciseSeries(data, ex.id);
     return {
       id: ex.id, name: ex.name,

@@ -416,3 +416,11 @@ select.in { appearance: none; -webkit-appearance: none; }
 .sheet:has(.pick-top) { height: 88vh; align-content: start; } /* springt beim Suchen nicht */
 .log-ex .set-row { gap: 6px; }
 .log-ex .set-row .in { padding: 8px 6px; }
+
+/* Wochen-Check mit Claude (Kopieren & Einfügen) */
+.steps { margin: 10px 0 12px; padding-left: 22px; display: grid; gap: 4px; font-size: 14px; color: var(--text-2); }
+.steps b { color: var(--text); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.agree { margin: 4px 0 8px; }
+.agree .chip { cursor: default; }
+.row2 .btn { font-size: 15px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }

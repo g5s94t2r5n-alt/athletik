@@ -1,7 +1,7 @@
 // Claude als Coach: optionaler KI-Wochen-Check (die Planung läuft komplett ohne KI).
 // Der API-Key bleibt lokal auf dem Gerät und geht nur an api.anthropic.com.
 import { EXERCISES, MUSCLES } from './exercises.js';
-import { blockInfo, aiContext, activitySummary, activityName, PAIN_NAME } from './engine.js';
+import { blockInfo, aiContext, activitySummary, activityName, PAIN_NAME, ruleReview } from './engine.js';
 import { todayISO } from './store.js';
 import { goalOf, daysToRace, levelOf, levelHint } from './goals.js';
 
@@ -64,10 +64,15 @@ async function ask({ apiKey, system, user, schema, effort }) {
   try { return JSON.parse(text); } catch (e) { throw new CoachError('Antwort von Claude war kein gültiges JSON.'); }
 }
 
-export async function weeklyReview(data) {
+// Ziel: Was Claude besser entscheidet als der Regel-Check, wandert als feste Regel in die App (ruleReview),
+// bis der Schritt über Claude nicht mehr nötig ist. Dafür sieht Claude den Regel-Check und schlägt Regeln vor.
+const RULE_IDEAS = `Entscheide zuerst unabhängig anhand der Daten. Vergleiche dein Ergebnis danach mit dem Regel-Check der App (steht in der Nachricht).
+ruleIdeas: Wo du bewusst anders entscheidest als der Regel-Check oder er etwas Wichtiges übersieht, formuliere 0–3 allgemeine Regeln, die man fest in die App einprogrammieren kann – als „Wenn <messbare Bedingung aus den Daten>, dann <konkrete Anpassung>“, mit kurzer Begründung (gern mit Studie). Nur Regeln, die über viele Wochen und für viele Athleten gelten, nichts Einmaliges. Leer lassen, wenn der Regel-Check passt.`;
+
+function reviewParts(data) {
   const schema = {
     type: 'object', additionalProperties: false,
-    required: ['summary', 'focus', 'tips', 'volumeAdjust', 'deloadNow', 'avoid'],
+    required: ['summary', 'focus', 'tips', 'volumeAdjust', 'deloadNow', 'avoid', 'ruleIdeas'],
     properties: {
       summary: { type: 'string' }, focus: { type: 'string' },
       tips: { type: 'array', items: { type: 'string' } },
@@ -80,6 +85,10 @@ export async function weeklyReview(data) {
       },
       deloadNow: { type: 'boolean' },
       avoid: { type: 'array', items: { type: 'string', enum: EXERCISES.map((e) => e.id) } },
+      ruleIdeas: {
+        type: 'array',
+        items: { type: 'object', additionalProperties: false, required: ['rule', 'why'], properties: { rule: { type: 'string' }, why: { type: 'string' } } },
+      },
     },
   };
   const p = data.profile;
@@ -109,10 +118,80 @@ export async function weeklyReview(data) {
     })(),
     `Nachgetragene Trainings vorherige Woche (Tag 8–14): sRPE-Last ${activitySummary(data, 14).load - activitySummary(data, 7).load}.`,
     data.coach ? `Vorheriger Check (${data.coach.date}): ${JSON.stringify({ focus: data.coach.focus, volumeAdjust: data.coach.volumeAdjust, avoid: data.coach.avoid })}` : '',
+    (() => {
+      const r = ruleReview(data);
+      return `Regel-Check der App (feste Regeln, ohne KI) für dieselben Daten – nur zum Vergleich: ${JSON.stringify({ befunde: r.findings.map((f) => f.text), volumeAdjust: r.volumeAdjust.map((v) => ({ muscle: v.muscle, delta: v.delta })), deloadNow: r.deloadNow, focus: r.focus })}`;
+    })(),
     'Trainingsdaten (JSON):',
     JSON.stringify(aiContext(data)),
     '',
     'Mache den Wochen-Check.',
   ].join('\n');
-  return ask({ apiKey: data.settings.apiKey, system: REVIEW_SYSTEM, user, schema, effort: 'high' });
+  return { system: `${REVIEW_SYSTEM}\n${RULE_IDEAS}`, user, schema };
+}
+
+export async function weeklyReview(data) {
+  const { system, user, schema } = reviewParts(data);
+  return normalizeReview(await ask({ apiKey: data.settings.apiKey, system, user, schema, effort: 'high' }));
+}
+
+// ---------- Wochen-Check ohne API-Key: Kopieren & Einfügen über das eigene Claude-Konto ----------
+const EXAMPLE = {
+  summary: '2–4 Sätze, ehrlich und konkret',
+  focus: 'ein Satz für die nächste Woche',
+  tips: ['kurzer Tipp'],
+  volumeAdjust: [{ muscle: 'brust', delta: 2, reason: 'kurze Begründung' }],
+  deloadNow: false,
+  avoid: [],
+  ruleIdeas: [{ rule: 'Wenn …, dann …', why: 'Begründung' }],
+};
+
+export function reviewPromptText(data) {
+  const { system, user } = reviewParts(data);
+  return [
+    'Wochen-Check für meine Trainings-App „Athletik“. Deine Rolle und die Regeln:',
+    '',
+    system,
+    '',
+    '---',
+    '',
+    user,
+    '',
+    '---',
+    '',
+    'Antwortformat: Schreib zuerst deine Auswertung als kurzen, gut lesbaren Text für mich (Zusammenfassung, Anpassungen mit Begründung, Fokus, Tipps, Regel-Ideen). Hänge danach GENAU EINEN Codeblock ```json … ``` an – ich kopiere deine ganze Antwort zurück in die App, die nur diesen Block auswertet. Aufbau (Beispielwerte ersetzen):',
+    '```json',
+    JSON.stringify(EXAMPLE, null, 2),
+    '```',
+    `muscle nur: ${Object.keys(MUSCLES).join(', ')}. delta ganzzahlig von -4 bis +4. avoid nur Übungs-IDs aus den Trainingsdaten (Feld "id"). Kein Kommentar im JSON.`,
+  ].join('\n');
+}
+
+const str = (v) => (typeof v === 'string' ? v.trim() : '');
+function normalizeReview(r) {
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  return {
+    summary: str(r.summary), focus: str(r.focus),
+    tips: arr(r.tips).map(str).filter(Boolean).slice(0, 6),
+    volumeAdjust: arr(r.volumeAdjust).filter((v) => v && MUSCLES[v.muscle] && Number.isFinite(Number(v.delta)))
+      .map((v) => ({ muscle: v.muscle, delta: Math.max(-4, Math.min(4, Math.round(Number(v.delta)))), reason: str(v.reason) }))
+      .filter((v) => v.delta !== 0),
+    deloadNow: r.deloadNow === true,
+    avoid: arr(r.avoid).filter((id) => typeof id === 'string' && EXERCISES.some((e) => e.id === id)),
+    ruleIdeas: arr(r.ruleIdeas).map((x) => ({ rule: str(x && x.rule), why: str(x && x.why) })).filter((x) => x.rule).slice(0, 5),
+  };
+}
+
+// Liest den Check-Block aus Claudes Antwort: letzter ```json-Block, sonst das erste { bis zum letzten }
+export function parseReviewAnswer(text) {
+  const t = String(text || '');
+  const blocks = [...t.matchAll(/```[a-zA-Z]*\s*([\s\S]*?)```/g)].map((m) => m[1]).filter((b) => b.includes('{')).reverse();
+  const i = t.indexOf('{'); const j = t.lastIndexOf('}');
+  if (i >= 0 && j > i) blocks.push(t.slice(i, j + 1));
+  for (const b of blocks) {
+    let r;
+    try { r = JSON.parse(b.trim()); } catch (e) { continue; }
+    if (r && typeof r === 'object' && ('volumeAdjust' in r || 'deloadNow' in r || 'focus' in r)) return normalizeReview(r);
+  }
+  throw new CoachError('Kein Check-Block gefunden. Kopiere in Claude die ganze Antwort (Kopieren-Knopf unter der Nachricht) und füge sie hier ein.');
 }

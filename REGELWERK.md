@@ -3,7 +3,7 @@
 Dieses Dokument ist die wissenschaftliche Grundlage der App. Die Regeln stecken an zwei Stellen:
 
 - `js/engine.js` – lokaler Plan-Generator und Progressionslogik (funktioniert offline)
-- `js/coach.js` – optionaler KI-Wochen-Check mit Claude (die Planung läuft komplett ohne KI)
+- `js/coach.js` – optionaler KI-Wochen-Check mit Claude, per API-Key oder Kopieren & Einfügen (die Planung läuft komplett ohne KI)
 
 Die Regeln sind Vereinfachungen der Studienlage (Stand Ende 2026). Sie ersetzen keine
 ärztliche Abklärung bei Beschwerden.
@@ -270,7 +270,10 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
   - Körpergewicht/-zusammensetzung und Ausgleich bei Beschwerden.
 
   Die Anpassungen fließen in jede weitere Planung ein. Optional gibt es zusätzlich einen
-  KI-Wochen-Check mit Claude (API-Key unter Mehr), der auch die Notizen nach dem Training liest.
+  KI-Wochen-Check mit Claude, der auch die Notizen nach dem Training liest:
+  - **Ohne API-Key (Kopieren & Einfügen):** Coach → „Check kopieren“ legt Daten und Anleitung in die Zwischenablage. Der Text wird in einen Claude-Chat eingefügt (Claude-App oder claude.ai, z. B. am Mac). Claudes ganze Antwort wird zurück in die App eingefügt; die App liest nur den JSON-Block am Ende, prüft ihn (Muskeln, −4 bis +4 Sätze, bekannte Übungs-IDs) und übernimmt ihn wie einen Check per API.
+  - **Mit API-Key (Mehr):** direkt aus der App.
+  - **Weg zum reinen Regel-Check:** Claude bekommt das Ergebnis des Regel-Checks zum Vergleich, entscheidet aber zuerst unabhängig. Wo Claude bewusst abweicht, schlägt es allgemeine Regeln vor („Wenn …, dann …“). Die App merkt sich, ob Claude und Regel-Check übereinstimmen (Deload gleich, gleiche Richtung der Satz-Anpassung je Muskel), und sammelt die Regel-Ideen. Diese werden geprüft und fest in `ruleReview` eingebaut. Ziel: Wenn Claude über mehrere Wochen nicht mehr abweicht, ist der Schritt über Claude überflüssig.
 
 ## 5. Rekorde & Rückmeldung nach dem Training
 

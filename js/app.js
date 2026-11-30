@@ -9,7 +9,7 @@ import {
   HR_ZONES, hrBase, hrRange, hrPlan, hrSummary, painFocus, ruleReview, defaultRest, goalRir,
   MUSCLE_NAME, strainFocus, soreActive, soreMuscles, performances, clearCaches, loggedTemplate, recordEligible,
 } from './engine.js';
-import { weeklyReview, CoachError, MODEL } from './coach.js';
+import { weeklyReview, reviewPromptText, parseReviewAnswer, CoachError, MODEL } from './coach.js';
 import { GOALS, GOAL, goalOf, rotationFor, daysToRace, weightStatus, SPORTS, SPORT, SEASONS, SEASON, WEEKDAYS, matchInfo, LEVELS, levelOf, levelHint } from './goals.js';
 import { lineChart, barChart } from './charts.js';
 
@@ -804,9 +804,8 @@ function setAccent(id) {
 }
 
 // Freitext-Felder, die nur Claude auswertet: ohne API-Key kurzer Hinweis (Eingaben bleiben gespeichert)
-const hasClaude = () => !!(data.settings.useClaude && data.settings.apiKey);
-function claudeHint(text = 'Wird nur von Claude berücksichtigt – dafür unter Mehr → Claude einen API-Key eintragen.') {
-  return hasClaude() ? '' : `<p class="muted small claude-hint">${esc(text)}</p>`;
+function claudeHint(text = 'Wird beim Wochen-Check mit Claude berücksichtigt.') {
+  return `<p class="muted small claude-hint">${esc(text)}</p>`;
 }
 
 // Pulszonen: Max- und Ruhepuls eintragen, Bereiche ansehen
@@ -1383,10 +1382,21 @@ function renderCoach() {
     <p>Wertet deine letzten zwei Wochen aus und passt den Plan für die nächste Woche an – Sätze pro Muskel, Kraft, Ermüdung, Läufe, Gewicht. Ohne KI, auch offline.</p>
     <div class="actions">
       <button class="btn primary" data-action="review-rule">Wochen-Check starten</button>
-      ${hasKey ? `<button class="btn" data-action="review" ${busy ? 'disabled' : ''}>${busy === 'review' ? '<span class="spinner"></span> Claude analysiert …' : 'KI-Wochen-Check mit Claude'}</button>
-      <p class="muted small center">Claude bewertet zusätzlich frei formuliert und liest deine Notizen (ca. 5–10 Cent).</p>`
-      : '<p class="muted small center">Optional: Mit einem Claude-API-Key (Mehr → Claude) gibt es zusätzlich einen KI-Check.</p>'}
     </div>
+  </section>
+  <section class="card">
+    <div class="label">Wochen-Check mit Claude</div>
+    <p class="muted small">Ohne API-Key über dein Claude-Konto, am Mac oder am iPhone. Claude liest zusätzlich deine Notizen und schlägt Regeln vor, die später fest in die App kommen.</p>
+    <ol class="steps">
+      <li><b>Check kopieren</b> – deine Daten und die Anleitung für Claude.</li>
+      <li><b>In Claude einfügen</b> – neuer Chat in der Claude-App oder auf claude.ai.</li>
+      <li><b>Antwort einfügen</b> – Claudes ganze Antwort kopieren und hier einfügen.</li>
+    </ol>
+    <div class="row2">
+      <button class="btn" data-action="claude-copy">Check kopieren</button>
+      <button class="btn" data-action="claude-paste">Antwort einfügen</button>
+    </div>
+    ${hasKey ? `<button class="btn ghost mt" data-action="review" ${busy ? 'disabled' : ''}>${busy === 'review' ? '<span class="spinner"></span> Claude analysiert …' : 'Direkt mit API-Key (ca. 5–10 Cent)'}</button>` : ''}
   </section>
   ${c ? `
   <section class="card">
@@ -1401,6 +1411,7 @@ function renderCoach() {
     ${(c.tips || []).length ? `<div class="label mt">Tipps</div><ul class="cues">${c.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
     <button class="link danger mt" data-action="reset-coach">Anpassungen zurücksetzen</button>
   </section>` : ''}
+  ${renderRuleProgress()}
   <section class="card soft">
     <div class="label">So passt sich dein Plan an</div>
     <ul class="cues">
@@ -1410,6 +1421,83 @@ function renderCoach() {
       <li><strong>Wochen-Check:</strong> justiert Sätze pro Muskel, löst bei Ermüdung einen Deload aus und setzt den Fokus – nach festen Regeln oder optional mit Claude.</li>
     </ul>
   </section>`;
+}
+
+// Weg zum reinen Regel-Check: Deckt sich Claude mit den festen Regeln? Welche Regeln schlägt Claude vor?
+function renderRuleProgress() {
+  const log = data.coachLog || [];
+  const ideas = (data.ruleIdeas || []).filter((x) => !x.done);
+  if (!log.length && !ideas.length) return '';
+  const recent = log.slice(-6);
+  const same = (e) => e.agree.deload && e.agree.volume === 1;
+  const n = recent.filter(same).length;
+  return `
+  <section class="card">
+    <div class="label">Weg zum Regel-Check</div>
+    ${recent.length ? `<p>${n} von ${recent.length} ${recent.length === 1 ? 'Claude-Check deckte' : 'Claude-Checks deckten'} sich mit dem Regel-Check.</p>
+    <div class="chips agree">${recent.map((e) => `<span class="chip small ${same(e) ? 'on' : ''}" title="${esc(fmtDate(e.date))}">${same(e) ? '✓' : '≠'} ${esc(fmtDate(e.date).replace(/^\S+ /, ''))}</span>`).join('')}</div>` : ''}
+    <p class="muted small">Ziel: Wenn Claude über mehrere Wochen nichts anderes entscheidet als die festen Regeln, brauchst du den Schritt über Claude nicht mehr.</p>
+    ${ideas.length ? `<div class="label mt">Regel-Ideen von Claude (${ideas.length})</div>
+    <ul class="cues">${ideas.map((x) => `<li><b>${esc(x.rule)}</b>${x.why ? `<br><span class="muted small">${esc(x.why)}</span>` : ''}</li>`).join('')}</ul>
+    <div class="row wrap">
+      <button class="btn small" data-action="ideas-copy">Ideen kopieren</button>
+      <button class="btn small ghost" data-action="ideas-done">Als eingebaut markieren</button>
+    </div>
+    <p class="muted small center">Gib die kopierten Ideen an Claude Code – dort werden sie geprüft und fest eingebaut.</p>` : ''}
+  </section>`;
+}
+
+// Claude-Ergebnis übernehmen (API oder eingefügte Antwort) und mit dem Regel-Check vergleichen
+function applyClaudeReview(r, via) {
+  const rule = ruleReview(data);
+  const date = todayISO();
+  data.coach = {
+    date, source: 'claude', via, summary: r.summary, focus: r.focus, tips: r.tips,
+    volumeAdjust: r.volumeAdjust, avoid: r.avoid.filter((id) => EX[id]), ruleIdeas: r.ruleIdeas,
+    deloadUntil: r.deloadNow ? todayISO(new Date(Date.now() + 6 * 86400000)) : null,
+  };
+  const delta = (list, m) => Math.sign((list.find((v) => v.muscle === m) || { delta: 0 }).delta);
+  const muscles = [...new Set([...r.volumeAdjust, ...rule.volumeAdjust].map((v) => v.muscle))];
+  const agree = {
+    deload: r.deloadNow === !!rule.deloadNow,
+    volume: muscles.length ? muscles.filter((m) => delta(r.volumeAdjust, m) === delta(rule.volumeAdjust, m)).length / muscles.length : 1,
+  };
+  data.coachLog = [...(data.coachLog || []), { date, via, agree, ideas: r.ruleIdeas.length }].slice(-30);
+  const known = new Set((data.ruleIdeas || []).map((x) => x.rule.toLowerCase()));
+  data.ruleIdeas = [...(data.ruleIdeas || []), ...r.ruleIdeas.filter((x) => !known.has(x.rule.toLowerCase())).map((x) => ({ ...x, date }))].slice(-40);
+  persist();
+}
+
+// Text in die Zwischenablage; wenn das nicht geht, zum Markieren anzeigen
+function copyText(text, okMsg) {
+  const fallback = () => openModal(`
+    <h2>Text kopieren</h2>
+    <p class="muted small">Automatisches Kopieren ging nicht. Tippe auf „Markieren & kopieren“ oder markiere den Text selbst.</p>
+    <textarea class="in wide" id="copy-text" rows="10" readonly>${esc(text)}</textarea>
+    <button class="btn primary" data-action="copy-select">Markieren & kopieren</button>
+    <button class="btn ghost" data-action="close">Schließen</button>`);
+  if (!navigator.clipboard || !navigator.clipboard.writeText) { fallback(); return; }
+  navigator.clipboard.writeText(text).then(() => toast(okMsg, 4000), fallback);
+}
+
+function pasteModal() {
+  openModal(`
+    <h2>Antwort von Claude einfügen</h2>
+    <p class="muted small">Kopiere in Claude die ganze Antwort (Kopieren-Knopf unter der Nachricht) und füge sie hier ein. Die App liest nur den Block mit den Anpassungen.</p>
+    <textarea class="in wide" id="claude-answer" rows="8" placeholder="Hier einfügen …"></textarea>
+    ${navigator.clipboard && navigator.clipboard.readText ? '<button class="btn" data-action="claude-clip">Aus Zwischenablage einfügen</button>' : ''}
+    <button class="btn primary" data-action="claude-apply">Übernehmen</button>
+    <button class="btn ghost" data-action="close">Abbrechen</button>`);
+}
+
+function applyPasted() {
+  const text = $('#claude-answer')?.value || '';
+  let r;
+  try { r = parseReviewAnswer(text); } catch (e) { toast(e instanceof CoachError ? e.message : 'Antwort konnte nicht gelesen werden.', 6000); return; }
+  applyClaudeReview(r, 'paste');
+  closeModal();
+  toast(r.volumeAdjust.length || r.deloadNow ? 'Claudes Check übernommen – Plan angepasst.' : 'Claudes Check übernommen.', 4000);
+  render();
 }
 
 function runRuleReview() {
@@ -1428,13 +1516,7 @@ async function runReview() {
   busy = 'review'; render();
   try {
     const r = await weeklyReview(data);
-    const valid = (r.volumeAdjust || []).filter((v) => MUSCLES[v.muscle]).map((v) => ({ ...v, delta: Math.max(-4, Math.min(4, Math.round(v.delta))) }));
-    data.coach = {
-      date: todayISO(), source: 'claude', summary: r.summary, focus: r.focus, tips: r.tips || [],
-      volumeAdjust: valid, avoid: (r.avoid || []).filter((id) => EX[id]),
-      deloadUntil: r.deloadNow ? todayISO(new Date(Date.now() + 6 * 86400000)) : null,
-    };
-    persist();
+    applyClaudeReview(r, 'api');
     toast('Plan angepasst.');
   } catch (e) {
     toast(e instanceof CoachError ? e.message : 'Unerwarteter Fehler.', 5000);
@@ -1493,7 +1575,8 @@ function renderSettings() {
     <div class="chips">${data.dislikes.map((id) => `<button class="chip small" data-action="undislike" data-id="${id}">${esc(EX[id]?.name || id)} ✕</button>`).join('')}</div>
   </section>` : ''}
   <section class="card">
-    <div class="label">Claude (optional)</div>
+    <div class="label">Claude-API-Key (optional)</div>
+    <p class="muted small">Für den Wochen-Check mit Claude brauchst du keinen Key: Coach → Check kopieren und in Claude einfügen. Mit Key geht es direkt aus der App.</p>
     <label class="field"><span>API-Key</span><input id="api-key" class="in wide" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(data.settings.apiKey)}"></label>
     <label class="switch"><input type="checkbox" id="use-claude" ${data.settings.useClaude ? 'checked' : ''}> Claude für den KI-Wochen-Check nutzen</label>
     <p class="muted small">Die App plant komplett ohne KI. Der Key bleibt auf diesem Gerät und geht nur an api.anthropic.com (${MODEL}, ca. 5–10 Cent pro Check).</p>
@@ -1694,6 +1777,21 @@ document.addEventListener('click', async (e) => {
       persist(); render(); toast(muscle || fat ? 'Gewicht und Körperwerte gespeichert.' : 'Gewicht gespeichert.'); break;
     }
     case 'review': runReview(); break;
+    case 'claude-copy': copyText(reviewPromptText(data), 'Check kopiert – jetzt in einen neuen Claude-Chat einfügen.'); break;
+    case 'claude-paste': pasteModal(); break;
+    case 'copy-select': {
+      const ta = $('#copy-text');
+      if (!ta) break;
+      ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      toast(ok ? 'Kopiert.' : 'Text ist markiert – jetzt „Kopieren“ wählen.', 4000);
+      break;
+    }
+    case 'claude-clip': navigator.clipboard.readText().then((txt) => { const a = $('#claude-answer'); if (a) a.value = txt; }, () => toast('Kein Zugriff auf die Zwischenablage – bitte ins Feld tippen und einfügen.', 5000)); break;
+    case 'claude-apply': applyPasted(); break;
+    case 'ideas-copy': copyText(`Regel-Ideen aus den Claude-Wochen-Checks der Athletik-App – bitte prüfen und, wo sinnvoll, fest in den Regel-Check (ruleReview) und REGELWERK.md einbauen:\n\n${(data.ruleIdeas || []).filter((x) => !x.done).map((x) => `- ${x.rule}${x.why ? ` (Begründung: ${x.why})` : ''} [${x.date}]`).join('\n')}`, 'Ideen kopiert.'); break;
+    case 'ideas-done': if (confirm('Alle Regel-Ideen als eingebaut markieren? Sie verschwinden aus der Liste.')) { (data.ruleIdeas || []).forEach((x) => { x.done = true; }); persist(); render(); } break;
     case 'review-rule': runRuleReview(); break;
     case 'reset-coach': if (confirm('Anpassungen aus dem Wochen-Check zurücksetzen?')) { data.coach = null; persist(); render(); } break;
     case 'new-block': if (confirm('Neuen 5-Wochen-Block ab heute starten?')) { data.block.start = todayISO(); persist(); render(); } break;

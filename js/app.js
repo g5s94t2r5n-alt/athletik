@@ -306,7 +306,7 @@ function renderItem(it, bi, ii, type) {
     <div class="ex-tools">
       <button class="tool" data-action="cues" data-ex="${ex.id}" data-uid="${it.uid}">Technik</button>
       ${type === 'strength' || type === 'power' || ex.slot === 'hyrox_station' ? `<button class="tool" data-action="swap" data-b="${bi}" data-i="${ii}">Tauschen</button>` : ''}
-      ${tracked ? `<button class="tool" data-action="add-set" data-b="${bi}" data-i="${ii}">+ Satz</button>` : ''}
+      ${tracked ? `<span class="tool pair"><button data-action="del-set" data-b="${bi}" data-i="${ii}" aria-label="Letzten Satz entfernen" ${it.sets.length > 1 ? '' : 'disabled'}>−</button><span>Satz</span><button data-action="add-set" data-b="${bi}" data-i="${ii}" aria-label="Satz hinzufügen">+</button></span>` : ''}
       <button class="tool icon" data-action="remove" data-b="${bi}" data-i="${ii}" aria-label="Übung entfernen" title="Übung entfernen">${ICON_TRASH}</button>
     </div>
     <ul class="cues" id="cues-${it.uid}" hidden>${ex.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
@@ -1686,6 +1686,13 @@ document.addEventListener('click', async (e) => {
     }
     case 'item-done': { const it = itemAt(t); it.done = !it.done; persist(); render(); break; }
     case 'add-set': { const it = itemAt(t); const lastS = it.sets[it.sets.length - 1]; it.sets.push({ tw: lastS?.w ?? '', w: lastS?.w ?? '', r: '', done: false }); persist(); render(); break; }
+    case 'del-set': {
+      const it = itemAt(t);
+      if (it.sets.length <= 1) break;
+      const last = it.sets[it.sets.length - 1];
+      if (last.done && !confirm('Der letzte Satz ist schon abgehakt. Trotzdem löschen?')) break;
+      it.sets.pop(); persist(); render(); break;
+    }
     case 'remove': {
       if (!confirm('Übung aus der heutigen Einheit entfernen?')) return;
       const items = data.active.blocks[+t.dataset.b].items;
@@ -1879,6 +1886,29 @@ document.addEventListener('focusout', (e) => {
   }
   delete t.dataset.prev;
 });
+
+// iOS: Solange die Tastatur offen ist, Navigationsleiste und Start-Knopf ausblenden (sonst schweben sie über
+// der Tastatur oder bleiben danach versetzt stehen). Nach dem Schließen die Scroll-Position neu setzen –
+// das lässt iOS feste Leisten wieder ganz unten zeichnen.
+const isTyping = (el) => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'file', 'button', 'submit'].includes(el.type)));
+const nudgeFixed = () => requestAnimationFrame(() => window.scrollTo(window.scrollX, window.scrollY));
+let kbTimer = null;
+document.addEventListener('focusin', (e) => { if (isTyping(e.target)) { clearTimeout(kbTimer); document.body.classList.add('kb'); } });
+document.addEventListener('focusout', (e) => {
+  if (!isTyping(e.target)) return;
+  clearTimeout(kbTimer);
+  kbTimer = setTimeout(() => {
+    if (isTyping(document.activeElement)) return; // nur ins nächste Feld gewechselt
+    document.body.classList.remove('kb');
+    nudgeFixed();
+  }, 150);
+});
+if (window.visualViewport) {
+  // Tastatur zu (Ansicht wieder fast so hoch wie das Fenster) → feste Leisten neu ausrichten
+  window.visualViewport.addEventListener('resize', () => { if (window.visualViewport.height > window.innerHeight * 0.85) nudgeFixed(); });
+}
+window.addEventListener('orientationchange', () => setTimeout(nudgeFixed, 300));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) nudgeFixed(); });
 
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
 window.addEventListener('resize', () => { if (view === 'progress') drawCharts(); });

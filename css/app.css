@@ -424,3 +424,11 @@ select.in { appearance: none; -webkit-appearance: none; }
 .agree { margin: 4px 0 8px; }
 .agree .chip { cursor: default; }
 .row2 .btn { font-size: 15px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+
+/* Tastatur offen (iOS): feste Leisten ausblenden */
+body.kb .tabs, body.kb .cta-bar { display: none; }
+/* Satz entfernen/hinzufügen als ein Knopf „− Satz +“ */
+.tool.pair { display: inline-flex; align-items: center; padding: 0; }
+.tool.pair > span { padding: 0 2px; }
+.tool.pair button { border: 0; background: none; color: inherit; font: inherit; font-size: 17px; font-weight: 750; line-height: 1; padding: 5px 8px; }
+.tool.pair button:disabled { opacity: 0.3; }

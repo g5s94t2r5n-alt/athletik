@@ -287,6 +287,8 @@ export function recommendTemplate(data, date = todayISO()) {
       const lastSame = [...sessions].reverse().find((s) => focusOf(s) === tpl.focus && !['ATH', 'REG', 'PRIME'].includes(s.template));
       if (lastSame && lastSame.template === id) score -= 8;
       reasons.push(d >= 99 ? `${REGION_NAME[tpl.focus]} noch nicht trainiert.` : `${REGION_NAME[tpl.focus]} zuletzt ${dayWord(d)} – ${d >= 2 ? 'erholt' : 'noch nicht erholt'}.`);
+      // Seit ≥ 10 Tagen ohne Training (meist ausgefallene Einheiten) → diese Region zuerst nachholen
+      if (d >= 10 && (sessions.length || acts.length)) { score += 20; if (d < 99) reasons.push('Wird vorgezogen.'); }
       if (def.length && d >= 2) reasons.push(`Unter Zielvolumen: ${def.slice(0, 3).map((m) => MUSCLES[m]).join(', ')}.`);
       if (lastSame && lastSame.template !== id && d >= 2) reasons.push('Abwechslung zur letzten Variante.');
     } else if (id === 'RUN') {
@@ -1677,6 +1679,7 @@ export function trackedExercises(data) {
 // Wertet die letzten 7–14 Tage nach festen Regeln aus und liefert dieselbe Struktur wie der Claude-Check
 // (Sätze pro Muskel ±, Deload, Fokus, Tipps) plus Befunde. Die Anpassungen gelten für alle neuen Einheiten.
 const pct = (a, b) => (b ? Math.round(((a - b) / b) * 1000) / 10 : 0);
+const median = (arr) => { const v = [...arr].sort((a, b) => a - b); const n = v.length; return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; };
 const fmt1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 export function ruleReview(data, date = todayISO()) {
   const goal = goalOf(data);
@@ -1697,6 +1700,8 @@ export function ruleReview(data, date = todayISO()) {
   // Mehr Sätze pro Muskel nur, wenn die Kraft-Einheiten selbst regelmäßig stattfinden
   // (nachgetragenes Krafttraining zählt mit, auch ohne eingetragene Sätze)
   const planRegular = sess14.length >= Math.round(planned * 2 * 0.75);
+  // Weniger als 2/3 der geplanten Kraft-Einheiten in 7 Tagen: Das Defizit kommt von ausgefallenen Einheiten
+  const lowAttendance = sess7.length < planned * 2 / 3;
   const plan7 = sess7.filter((s) => !s.logged).length;
   const logged7 = total7 - plan7;
   const unitsText = `${total7} von ${planned} Einheiten diese Woche${logged7 ? ` (${plan7} Plan, ${logged7} nachgetragen)` : ''}.`;
@@ -1726,15 +1731,33 @@ export function ruleReview(data, date = todayISO()) {
       if (v < min - 1) low.push({ m, v, min, twoWeeks: vol1[m] > 0 && vol2[m] > 0 && vol1[m] < min && vol2[m] < min });
       if (v > 20) high.push([m, v]);
     });
-    const raise = deload ? [] : low.filter((x) => planRegular || (feedbackOk && x.twoWeeks));
+    // Bei ausgefallenen Einheiten keine Erhöhung: fehlende Muskeln werden vorgezogen (s. u.), mehr Sätze für
+    // schon trainierte Muskeln verlängern nur die Einheiten (Frequenz zweitrangig: Schoenfeld et al. 2019)
+    const raise = deload || lowAttendance ? [] : low.filter((x) => planRegular || (feedbackOk && x.twoWeeks));
     raise.slice(0, 4).forEach(({ m, v, min, twoWeeks }) => volumeAdjust.push({
       muscle: m, delta: v < 5 && feedbackOk && twoWeeks ? 4 : 2,
       reason: `Ø ${fmt1(v)} Sätze/Woche – Ziel mindestens ${min}.${planRegular ? '' : ' Rückmeldungen passen: mehr Sätze pro Einheit, auch wenn mal eine ausfällt.'}`,
     }));
     high.forEach(([m, v]) => volumeAdjust.push({ muscle: m, delta: -2, reason: `Ø ${fmt1(v)} Sätze/Woche – über 20 bringt kaum mehr und kostet Erholung.` }));
-    if (low.length) add(raise.length ? 'warn' : 'info', `Unter dem Zielvolumen: ${low.map((x) => `${MUSCLES[x.m]} ${fmt1(x.v)}`).join(', ')} Sätze/Woche.`);
+    if (low.length) add(raise.length ? 'warn' : 'info', `Unter dem Zielvolumen: ${low.map((x) => `${MUSCLES[x.m]} ${fmt1(x.v)}`).join(', ')} Sätze/Woche${lowAttendance && !deload ? ' – vor allem durch ausgefallene Einheiten, daher keine zusätzlichen Sätze' : ''}.`);
     else add('good', `Alle großen Muskeln im Zielbereich (≥ ${lower} Sätze/Woche).`);
   }
+
+  // 2b. Große Muskelgruppen seit ≥ 10 Tagen ohne Satz (bei ausgefallenen Einheiten) → als Nächstes nachholen;
+  // die Empfehlung für heute zieht die Region vor
+  const lastHit = {};
+  data.sessions.forEach((s) => {
+    const d = age(s.date);
+    if (d < 0) return;
+    s.blocks.forEach((b) => b.items.forEach((it) => {
+      const ex = EX[it.exId];
+      if (!ex || ex.cat !== 'strength' || !(it.sets || []).some((x) => x.done)) return;
+      ex.prim.forEach((m) => { if (lastHit[m] == null || d < lastHit[m]) lastHit[m] = d; });
+    }));
+  });
+  const stale = lowAttendance && data.sessions.length ? ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess'].filter((m) => (lastHit[m] ?? 99) >= 10) : [];
+  const staleRegion = !stale.length ? '' : stale.every((m) => LOWER_M.includes(m)) ? 'Unterkörper' : stale.some((m) => LOWER_M.includes(m)) ? 'Ganzkörper' : 'Oberkörper';
+  if (stale.length) add('warn', `Seit mindestens 10 Tagen ohne Satz: ${stale.map((m) => MUSCLES[m]).join(', ')} – als Nächstes ${staleRegion}, die Empfehlung zieht das vor.`);
 
   // 3. Kraftentwicklung (geschätztes 1RM) – nur Kraftübungen: Halte-, Gleichgewichts-, Ausgleichs- und
   // Bandübungen liefern mit Epley Scheinwerte und Fehlalarme (Epley gilt für belastete Sätze mit wenigen Wdh.)
@@ -1743,10 +1766,13 @@ export function ruleReview(data, date = todayISO()) {
     const ser = exerciseSeries(data, ex.id).filter((x) => age(x.date) >= 0);
     if (ser.length < 3) return;
     const last = Math.max(...ser.slice(-2).map((x) => x.e1rm));
-    const before = Math.max(...ser.slice(-5, -2).map((x) => x.e1rm));
-    const ch = pct(last, before);
+    const prev = ser.slice(-5, -2).map((x) => x.e1rm);
+    const ch = pct(last, Math.max(...prev));
+    // „Gesunken“ nur gegen den Median der 3 Einheiten davor – ein einzelner Bestwert (Tagesform,
+    // Übungsreihenfolge, Satzzahl) löst sonst Fehlalarme aus
+    const chMed = pct(last, median(prev));
     if (ch >= 2) up.push(`${ex.name} +${fmt1(ch)} %`);
-    else if (ch <= -5) down.push(`${ex.name} ${fmt1(ch)} %`);
+    else if (chMed <= -5) down.push(`${ex.name} ${fmt1(chMed)} %`);
     else if (isStagnating(data, ex.id)) flat.push(ex.name);
   });
   if (up.length) add('good', `Kraft steigt: ${up.slice(0, 4).join(', ')}.`);
@@ -1820,9 +1846,18 @@ export function ruleReview(data, date = todayISO()) {
   } else if (bw.length >= 2) {
     const now = bw[bw.length - 1]; const old = bw.filter((x) => daysBetween(x.date, now.date) >= 25).pop();
     if (old) {
-      const ch = pct(now.avg, old.avg);
-      if (['muscle', 'strength'].includes(goal.id) && ch < -0.5) tips.push(`Gewicht in 4 Wochen ${fmt1(ch)} % – für Muskelaufbau etwas mehr essen (leichter Überschuss, Protein 1,6–2,2 g/kg).`);
-      if (['muscle', 'strength'].includes(goal.id) && ch > 2) tips.push(`Gewicht in 4 Wochen +${fmt1(ch)} % – Überschuss eher zu groß, langsamer zunehmen.`);
+      const ch = pct(now.avg, old.avg) * 28 / daysBetween(old.date, now.date); // auf 4 Wochen umgerechnet
+      if (goal.id === 'muscle') {
+        // Muskelaufbau: ca. 0,25–0,5 % pro Woche ≈ 1–2 % in 4 Wochen, sehr Fortgeschrittene eher 0,5–1 %
+        // (Iraki et al. 2019) – darunter fehlt Energie, darüber kommt vor allem Fett dazu
+        const [lo, hi] = levelOf(data.profile).factor >= 1.13 ? [0.5, 1] : [1, 2];
+        add(ch < lo || ch > hi ? 'info' : 'good', `Gewicht in 4 Wochen ${ch >= 0 ? '+' : ''}${fmt1(ch)} % (Ziel für Muskelaufbau +${fmt1(lo)} bis +${fmt1(hi)} %).`);
+        if (ch < lo) tips.push('Gewicht steigt kaum – etwa 150–200 kcal pro Tag mehr essen (Protein 1,6–2,2 g/kg).');
+        if (ch > hi) tips.push('Gewicht steigt schneller als nötig – etwa 150–200 kcal pro Tag weniger, damit vor allem Muskeln dazukommen.');
+      } else if (goal.id === 'strength') {
+        if (ch < -0.5) tips.push(`Gewicht in 4 Wochen ${fmt1(ch)} % – für Kraftaufbau etwas mehr essen (leichter Überschuss, Protein 1,6–2,2 g/kg).`);
+        if (ch > 2) tips.push(`Gewicht in 4 Wochen +${fmt1(ch)} % – Überschuss eher zu groß, langsamer zunehmen.`);
+      }
     }
   }
   compAdjust(data, date).notes.forEach((n) => add('info', n));
@@ -1833,6 +1868,7 @@ export function ruleReview(data, date = todayISO()) {
 
   // Fokus & Zusammenfassung
   const focus = deloadNow ? 'Erholen: Deload-Woche mit weniger Sätzen und −10 % Gewicht.'
+    : stale.length ? `Als Nächstes ${staleRegion}: ${stale.map((m) => MUSCLES[m]).join(', ')} hatten über 10 Tage keinen Satz.`
     : !regular ? `Regelmäßig trainieren: ${planned} Einheiten pro Woche.`
       : volumeAdjust.some((v) => v.delta > 0) ? `Mehr Sätze für ${volumeAdjust.filter((v) => v.delta > 0).map((v) => MUSCLES[v.muscle]).join(', ')}.`
         : deload ? 'Deload-Woche: erholen, Technik sauber halten.'

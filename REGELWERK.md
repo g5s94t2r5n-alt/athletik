@@ -221,7 +221,7 @@ Kraft vor Ausdauer-Zielen: Krafttraining verbessert die Laufökonomie (Balsalobr
 Keine feste Reihenfolge – die App empfiehlt jedes Mal neu:
 
 1. **Erholung:** Eine Körperregion (Unter-/Oberkörper) wird frühestens nach ~48 h wieder hart trainiert – auch dann nicht, wenn eine Einheit dieser Region im Wochenplan noch fehlt (dann erholte Einheit oder locker). Nachgetragene Beinbelastung (HIIT, Joggen, Padel …) zählt für den Unterkörper mit; bei Lauf-Zielen zählt ein Lauf nur 24 h („harte Tage hart, lockere Tage locker“), beim Sportart-Ziel Teamtraining und Läufe ebenfalls 24 h (ein Spiel 48 h). Athletik-Tage belasten nur die Beine, Regenerationstage gar nicht.
-2. **Wochenplan des Ziels:** Einheiten, die diese Woche laut Ziel noch fehlen (z. B. der 3. Lauf beim Marathon), bekommen Vorrang. Bei Muskel-/Kraft-/Fitness-Zielen zählen zusätzlich Muskeln unter 10 Sätzen in den letzten 7 Tagen.
+2. **Wochenplan des Ziels:** Einheiten, die diese Woche laut Ziel noch fehlen (z. B. der 3. Lauf beim Marathon), bekommen Vorrang. Bei Muskel-/Kraft-/Fitness-Zielen zählen zusätzlich Muskeln unter 10 Sätzen in den letzten 7 Tagen. Eine Körperregion, die seit ≥ 10 Tagen nicht trainiert wurde (meist durch ausgefallene Einheiten), wird vorgezogen.
 3. **Abwechslung:** Unter- und Oberkörper (bzw. Ganzkörper) haben je zwei bis drei Varianten, z. B. Unterkörper mit Kniebeuge- oder Hüft-Schwerpunkt. In der Auswahl steht nur „Unterkörper“ bzw. „Oberkörper“; die App wählt die fällige Variante selbst.
 4. **Schlüsseleinheit:** Bei Gleichstand gewinnt die Kerneinheit des Ziels (HYROX-Einheit bzw. Lauf beim Marathon).
 5. **Alles noch müde?** Dann empfiehlt die App eine lockere Laufeinheit (aktive Erholung) bzw. den Regenerationstag.
@@ -265,10 +265,18 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
     oder Muskelbeschwerden), gibt es die Erhöhung auch bei unregelmäßigem Training – dann mehr Sätze
     pro Einheit. Unter 5 Sätzen/Woche mit passenden Rückmeldungen +4 statt +2 (Dosis-Wirkung,
     Schoenfeld et al. 2017). In einer Deload-Woche oder wenn der Check einen Deload auslöst: keine Erhöhung.
+  - Ausgefallene Einheiten: Weniger als 2/3 der geplanten Kraft-Einheiten in 7 Tagen → keine zusätzlichen
+    Sätze (das Defizit kommt von den fehlenden Einheiten; mehr Sätze verlängern nur die übrigen). Große
+    Muskelgruppen, die seit ≥ 10 Tagen keinen Satz hatten, werden als Befund und Fokus genannt, und die
+    Empfehlung zieht ihre Körperregion vor. Bei gleichem Wochenvolumen ist die Frequenz pro Muskel
+    zweitrangig (Schoenfeld et al. 2019).
   - Kraftentwicklung: geschätztes 1RM steigt, stagniert oder sinkt – nur bei Kraftübungen. Halte-,
     Gleichgewichts-, Ausgleichs-, Rumpf- und Bandübungen (z. B. Einbeinstand, Y-T-W) bekommen kein
     geschätztes 1RM und lösen keinen „Leistung gesunken“-Befund aus (Epley gilt nur für belastete Sätze
     mit wenigen Wdh.). Gilt auch für die Trends, die Claude bekommt.
+  - „Leistung gesunken“: bestes geschätztes 1RM der letzten 2 Einheiten liegt ≥ 5 % unter dem Median
+    der 3 Einheiten davor. Der Median statt des Bestwerts verhindert Fehlalarme durch einen einzelnen
+    starken Tag (Tagesform, Übungsreihenfolge, Satzzahl).
   - Ermüdung: Leistung bei ≥ 2 Übungen um ≥ 5 % gesunken oder mehrfach viele Sätze unter dem
     Wdh.-Ziel → 6 Tage Deload.
   - Belastungssprung bei nachgetragenen Trainings: > 50 % mehr als in der Vorwoche.
@@ -278,7 +286,11 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
     Ausdauer ab „mittel“ oder ≥ 30 min. Weniger als 2 → Befund und konkreter Vorschlag: 1× Intervalle
     (z. B. 4 × 4 min) und/oder 1× 30–40 min Zone 2, je nachdem, was fehlt. Nicht in der Deload-Woche.
   - Sportart: Teamtrainings, Nordic Curls.
-  - Körpergewicht/-zusammensetzung und Ausgleich bei Beschwerden.
+  - Körpergewicht beim Ziel Muskelaufbau (7-Tage-Mittel, auf 4 Wochen umgerechnet): Ziel +1 bis +2 %
+    (≈ 0,25–0,5 % pro Woche), bei sehr Fortgeschrittenen (Kraftniveau „Stark“ und höher) +0,5 bis +1 %
+    (Iraki et al. 2019). Darunter → ca. 150–200 kcal pro Tag mehr, darüber → ca. 150–200 kcal weniger.
+    Kraftaufbau: Hinweis erst bei Abnahme über 0,5 % bzw. Zunahme über 2 %.
+  - Körperzusammensetzung und Ausgleich bei Beschwerden.
 
   Die Anpassungen fließen in jede weitere Planung ein. Optional gibt es zusätzlich einen
   KI-Wochen-Check mit Claude, der auch die Notizen nach dem Training liest:

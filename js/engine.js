@@ -1508,7 +1508,7 @@ export function buildSession(data, { templateId, equip, runType }) {
   const ca = compAdjust(data);
   const strainIds = strainAvoid(data);
   const adj = muscleAdjustments(data);
-  const adjUsed = new Set();
+  const adjLeft = { ...adj };
   const used = [];
   const power = []; const strength = [];
   // Auswahl-Reihenfolge: Hauptübungen zuerst, dann nach Priorität – so hat z. B. Liegestütze als Hauptübung
@@ -1522,7 +1522,7 @@ export function buildSession(data, { templateId, equip, runType }) {
     used.push(ex.id);
     let a = 0;
     const m = ex.prim[0];
-    if (m && adj[m] && !adjUsed.has(m) && ex.cat === 'strength') { a = adj[m]; adjUsed.add(m); }
+    if (m && adjLeft[m] > 0 && ex.cat === 'strength') { a = 1; adjLeft[m] -= 1; }
     let n = tpl.light ? sd.sets : setsFor(sd, week, deload, a);
     if (!tpl.light) {
       // Präventionsübungen (Landung, Außenrotation) bleiben auch bei reduziertem Volumen vollständig
@@ -1543,6 +1543,39 @@ export function buildSession(data, { templateId, equip, runType }) {
     if (sd.keep || ['prev_lower', 'prev_shoulder'].includes(ex.slot)) item.keep = true; // Prävention bleibt auch in Kurzeinheiten
     (ex.cat === 'power' ? power : strength).push(item);
   });
+  // Weniger Sätze (Wochen-Check): je 1 Satz pro Übung, zuerst bei den Ergänzungsübungen, Hauptübungen ≥ 2 Sätze
+  Object.entries(adj).filter(([, d]) => d < 0).forEach(([m, d]) => {
+    let left = -d; let changed = true;
+    const own = [...strength].sort((x, y) => (x.main ? 1 : 0) - (y.main ? 1 : 0) || (y.prio || 9) - (x.prio || 9))
+      .filter((it) => EX[it.exId]?.cat === 'strength' && EX[it.exId].prim[0] === m && !it.keep);
+    while (left > 0 && changed) {
+      changed = false;
+      for (const it of own) { if (left > 0 && it.sets.length > (it.main ? 2 : 1)) { it.sets.pop(); left -= 1; changed = true; } }
+    }
+  });
+  // Wochen-Obergrenze je Muskel (Zielbereich nach Häufigkeit): Würde diese Einheit einen Muskel in den letzten
+  // 7 Tagen über das Maximum heben, fallen zuerst Ergänzungssätze weg (Hauptübungen behalten ≥ 2 Sätze)
+  if (goal.volumeFocus && !tpl.light && !deload) {
+    const recent = weeklyVolume(data, 7);
+    const sessVol = () => {
+      const v = {};
+      strength.forEach((it) => {
+        const e = EX[it.exId]; if (!e || e.cat !== 'strength') return;
+        e.prim.forEach((mm) => { v[mm] = (v[mm] || 0) + it.sets.length; });
+        e.sec.forEach((mm) => { v[mm] = (v[mm] || 0) + it.sets.length * 0.5; });
+      });
+      return v;
+    };
+    for (let guard = 40; guard > 0; guard--) {
+      const sv = sessVol();
+      const over = Object.keys(sv).find((mm) => vtB[mm] && recent[mm] + sv[mm] > vtB[mm].max + 1);
+      if (!over) break;
+      const cand = strength.filter((it) => EX[it.exId]?.cat === 'strength' && EX[it.exId].prim.includes(over) && !it.keep && it.sets.length > (it.main ? 2 : 1))
+        .sort((x, y) => (x.main ? 1 : 0) - (y.main ? 1 : 0) || (y.prio || 9) - (x.prio || 9))[0];
+      if (!cand) break;
+      cand.sets.pop();
+    }
+  }
   [power, strength].forEach((arr) => { arr.sort((a, b) => a.pos - b.pos); arr.forEach((it) => delete it.pos); });
 
   const blocks = [];
@@ -1657,6 +1690,15 @@ function fitDuration(session, minutes, equip, keepCond = false, superset = false
     if (big1) { big1.sets.pop(); continue; }
     const p2 = items().find((it) => it.prio === 2 && !it.keep);
     if (p2) { drop(p2); continue; }
+    const main3 = items().find((it) => it.main && it.sets.length > 3);
+    if (main3) { main3.sets.pop(); continue; }
+    // Immer noch zu lang: eine Dehn- bzw. Aufwärmübung weniger (mindestens 2 bzw. 3 bleiben)
+    const cool = session.blocks.find((b) => b.type === 'cooldown');
+    if (cool && cool.items.length > 2) { cool.items.pop(); continue; }
+    const warm = session.blocks.find((b) => b.type === 'warmup');
+    if (warm && warm.items.length > 3) { warm.items.pop(); continue; }
+    const c2 = session.blocks.find((b) => b.type === 'conditioning');
+    if (c2 && keepShort && minutes < 60) { session.blocks.splice(session.blocks.indexOf(c2), 1); continue; }
     break;
   }
   // Sehr wenig Zeit (z. B. 30 min): Kurzeinheit – höchstens eine Schnellkraftübung, Hauptübungen mit
@@ -1775,10 +1817,10 @@ export function ruleReview(data, date = todayISO()) {
   // (nachgetragenes Krafttraining zählt mit, auch ohne eingetragene Sätze)
   // Kraft-Einheiten: ohne Lauf-, Regenerations- und Aktivierungseinheiten (die bringen keine Sätze)
   const isStrength = (s) => !['RUN', 'REG', 'PRIME'].includes(s.template);
-  const plannedStrength = rot.filter((id) => !['RUN', 'REG', 'PRIME'].includes(id)).length || planned;
-  const planRegular = sess14.filter(isStrength).length >= Math.round(plannedStrength * 2 * 0.75);
+  const plannedStrength = rot.filter((id) => !['RUN', 'REG', 'PRIME'].includes(id)).length;
+  const planRegular = plannedStrength > 0 && sess14.filter(isStrength).length >= Math.round(plannedStrength * 2 * 0.75);
   // Weniger als 2/3 der geplanten Kraft-Einheiten in 7 Tagen: Das Defizit kommt von ausgefallenen Einheiten
-  const lowAttendance = sess7.filter(isStrength).length < plannedStrength * 2 / 3;
+  const lowAttendance = plannedStrength > 0 && sess7.filter(isStrength).length < plannedStrength * 2 / 3;
   const plan7 = sess7.filter((s) => !s.logged).length;
   const logged7 = total7 - plan7;
   const unitsText = `${total7} von ${planned} Einheiten diese Woche${logged7 ? ` (${plan7} Plan, ${logged7} nachgetragen)` : ''}.`;
@@ -1786,7 +1828,7 @@ export function ruleReview(data, date = todayISO()) {
   if (!regular && !pause && !postRace) tips.push(`Regelmäßigkeit vor Umfang: Versuch, die ${planned} Einheiten pro Woche einzuhalten – sonst lieber Tage reduzieren (Mehr → Profil).`);
 
   // Rückmeldungen der letzten Einheiten (Anstrengung aus den Wdh.) und Beschwerden der letzten 2 Wochen
-  const efforts = data.sessions.filter((s) => age(s.date) >= 0 && age(s.date) < 14).slice(-4).map(effortOf);
+  const efforts = data.sessions.filter((s) => age(s.date) >= 0 && age(s.date) < 14 && !['RUN', 'REG', 'PRIME'].includes(s.template)).slice(-4).map(effortOf);
   const rated = efforts.filter(Boolean);
   const complaints = sess14.some((s) => s.feedback && ((s.feedback.pain || []).length || (s.feedback.strain || []).length))
     || painFocus(data, date).some((f) => !f.permanent) || strainFocus(data, date).some((f) => f.phase < 3);
@@ -1862,7 +1904,7 @@ export function ruleReview(data, date = todayISO()) {
       ex.prim.forEach((m) => { if (lastHit[m] == null || d < lastHit[m]) lastHit[m] = d; });
     }));
   });
-  const stale = lowAttendance && data.sessions.length ? ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess'].filter((m) => (lastHit[m] ?? 99) >= 10) : [];
+  const stale = goal.volumeFocus && lowAttendance && data.sessions.length ? ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess'].filter((m) => (lastHit[m] ?? 99) >= 10) : [];
   const staleRegion = !stale.length ? '' : stale.every((m) => LOWER_M.includes(m)) ? 'Unterkörper' : stale.some((m) => LOWER_M.includes(m)) ? 'Ganzkörper' : 'Oberkörper';
   if (stale.length) add('warn', `Seit mindestens 10 Tagen ohne Satz: ${stale.map((m) => MUSCLES[m]).join(', ')} – als Nächstes ${staleRegion}, die Empfehlung zieht das vor.`);
 

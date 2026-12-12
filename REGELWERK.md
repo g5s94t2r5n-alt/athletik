@@ -109,6 +109,20 @@ Bei 30 Minuten wird die Einheit stärker gekürzt:
 
 Hauptübungen und Präventionsübungen (z. B. Nordic Curls, Copenhagen, Außenrotation) bleiben. Der lockere Ausdauerteil der Regeneration und die Spielausdauer bleiben ebenfalls, weil sie der Hauptinhalt sind.
 
+### Reihenfolge beim Kürzen (Einheit länger als die gewählte Zeit)
+
+1. Lange Intervalle → kurze Intervalle, dann Gegenspieler-Supersätze (s. u.).
+2. Ergänzungsübungen mit niedriger Priorität streichen, Sätze von Ergänzungsübungen kürzen.
+3. Ausdauer-Finisher streichen (unter 60 min) – außer es fehlen diese Woche noch Ausdauerreize.
+4. Hauptübungen auf 3 Sätze kürzen, dann je eine Dehn- und Aufwärmübung weniger (mindestens 2 bzw. 3 bleiben).
+5. Erst als Letztes fällt ein für die Ausdauer behaltener Finisher weg.
+
+Präventionsübungen (Nordic Curls, Landung, Copenhagen, Außenrotation) bleiben immer.
+
+### Wochen-Obergrenze je Muskel
+
+Würde eine Einheit einen Muskel in den letzten 7 Tagen über das Maximum seines Zielbereichs heben (2× pro Woche: 16, 3×: 20 Sätze), fallen schon bei der Planung Sätze weg – zuerst bei Ergänzungsübungen, Hauptübungen behalten mindestens 2. So bleibt z. B. der Rücken bei 4–5 Tagen bei etwa 16–17 statt 18–22 Sätzen. Anpassungen aus dem Wochen-Check werden auf mehrere Übungen verteilt: mehr Sätze je 1 pro Übung (Hauptübung zuerst), weniger Sätze je 1 pro Übung (Ergänzungsübungen zuerst).
+
 ### Supersätze bei wenig Zeit
 
 Passt die Einheit nicht in die gewählte Zeit und das Ziel ist kein Maximalkraft-Ziel, bildet die App **zuerst Gegenspieler-Supersätze**, bevor sie Übungen streicht:
@@ -231,7 +245,7 @@ Keine feste Reihenfolge – die App empfiehlt jedes Mal neu:
 
 Geprüft mit `tools/simulate.js`: alle Ziele inkl. Sportart (3 Saisonphasen, mit und ohne Spieltag) × 2–6 Trainingstage × 3 Startbedingungen über je 8 Wochen (inkl. Deload und Tapering) – alle Prüfungen bestanden.
 
-Der Wochen-Check wird zusätzlich mit `tools/scenarios.js` geprüft: 13 Verläufe über 6 Wochen (alle Ziele; Fortschritt, Stagnation, Ermüdung, Urlaub, Ausfälle mit Zusatzsport, Wettkampf, Gewicht zu schnell/zu langsam). Jede Woche läuft der Regel-Check, seine Anpassungen fließen wie in der App in die folgenden Einheiten ein; die Ergebnisse wurden wie bei einem Claude-Check bewertet und die Regeln danach angepasst.
+Der Wochen-Check wird zusätzlich mit `tools/scenarios.js` geprüft: 800 Zufallsverläufe (100 pro Ziel; Tage, Dauer, Leistungsverlauf, Ausfälle, Urlaub, Zusatzsport, Gewicht, Kraftniveau, Wettkampf und Sportart zufällig), jeweils 6 Wochen mit wöchentlichem Check. Automatisch geprüft wird u. a.: kein „Leistung gesunken“ bei Fortschritt, Ermüdung wird erkannt, keine Satz-Erhöhung im Deload, Tapering, Urlaub oder bei Ermüdung, Tapering-Hinweis vor Wettkämpfen, keine Volumen-Bewertung bei Erhalt-Zielen, keine Mahnung nach Urlaub, kein Muskel 3 Wochen über der Obergrenze, keine Einheit mehr als 5 min über der Zeit, gültige Texte und Anpassungen. Dazu 13 feste Verläufe über 6 Wochen (alle Ziele; Fortschritt, Stagnation, Ermüdung, Urlaub, Ausfälle mit Zusatzsport, Wettkampf, Gewicht zu schnell/zu langsam). Jede Woche läuft der Regel-Check, seine Anpassungen fließen wie in der App in die folgenden Einheiten ein; die Ergebnisse wurden wie bei einem Claude-Check bewertet und die Regeln danach angepasst.
 
 ## 4. Anpassung (die „lernende“ Komponente)
 
@@ -298,7 +312,9 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
   - Deload-Woche im 14-Tage-Fenster: zählt nicht als Volumen-Defizit; in der Deload-Woche selbst wird das
     Volumen nicht bewertet, danach nur die letzten 7 Tage.
   - Regelmäßigkeit und „ausgefallene Einheiten“ zählen nur Kraft-Einheiten (ohne Lauf-, Regenerations- und
-    Aktivierungseinheiten) gegen die geplanten Kraft-Einheiten. Fallen Kraft-Einheiten aus, heißt der Fokus
+    Aktivierungseinheiten) gegen die geplanten Kraft-Einheiten; Pläne ganz ohne Krafteinheit (z. B. Marathon
+    mit 2 Tagen) werden dabei nicht bewertet. Auch die Anstrengung aus den Wdh. kommt nur aus Kraft-Einheiten.
+    „Seit 10 Tagen ohne Satz“ gibt es nur bei Aufbau-Zielen – bei Erhalt-Zielen ist seltenes Krafttraining gewollt. Fallen Kraft-Einheiten aus, heißt der Fokus
     „Kraft-Einheiten einhalten“ – nachgetragene Trainings ersetzen sie nicht. Nach einer Trainingspause gibt
     es keine Ermahnung zur Regelmäßigkeit.
   - Belastungssprung bei nachgetragenen Trainings: > 50 % mehr als in der Vorwoche (nur Nachgetragenes;

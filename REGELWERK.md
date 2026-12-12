@@ -14,7 +14,7 @@ Die Regeln sind Vereinfachungen der Studienlage (Stand Ende 2026). Sie ersetzen 
 
 | Stellgröße | Regel in der App | Grundlage |
 |---|---|---|
-| Wochenvolumen | 10–20 harte Sätze pro Muskelgruppe/Woche; Start bei ~12, Steigerung im Block | Schoenfeld et al. 2017 (Dosis-Wirkung Volumen); Pelland et al. 2024 (Meta-Regression Volumen & Frequenz) |
+| Wochenvolumen | Zielbereich pro Muskel nach Häufigkeit im Wochenplan: pro Einheit ca. 3–8 harte Sätze pro Muskel bringen den Großteil, darüber kaum mehr. 1× pro Woche 6–8, 2× 10–16, 3× und öfter 10–20 Sätze (bei 45-min-Einheiten ab 8, Arme ab 6; Fitness/Abnehmen ab 6). Steigerung im Block | Schoenfeld et al. 2017 (Dosis-Wirkung Volumen); Pelland et al. 2024 (Meta-Regression Volumen & Frequenz) |
 | Frequenz | Jede Muskelgruppe 2×/Woche (Ober-/Unterkörper-Split bzw. Ganzkörper) | Schoenfeld, Ogborn & Krieger 2016 (Frequenz-Metaanalyse); Pelland et al. 2024 |
 | Intensität | Sätze bis ca. 1–3 Wdh. vor Muskelversagen | Refalo et al. 2023 (Nähe zum Muskelversagen) |
 | Wiederholungen | Grundübungen 5–10, Isolation 8–15 (bis 20); breiter Bereich ist gleich wirksam | Schoenfeld et al. 2021 („Repetition Continuum“ neu bewertet) |
@@ -154,7 +154,7 @@ Das Ziel legt fest, welche Einheiten in einer Woche vorkommen (bei z. B. 4 Tagen
 
 | Ziel | Woche (4 Tage) | Besonderheiten |
 |---|---|---|
-| Muskelaufbau & Athletik | 2× Unterkörper, 2× Oberkörper | 70/30, Ausdauer-Finisher, Volumen 10–20 Sätze |
+| Muskelaufbau & Athletik | 2× Unterkörper, 2× Oberkörper | 70/30, Ausdauer-Finisher, Volumen je nach Häufigkeit (2× pro Woche: 10–16 Sätze, 3×: 10–20) |
 | Kraftaufbau | 2× Unterkörper, 2× Oberkörper | Grundübungen 3–6 Wdh. (Ergänzung 5–8), 2,5–3,5 min Pause, kein Finisher |
 | Ausdauer aufbauen | 2 × Lauf, 2 × Ganzkörper | Polarisiert, Kraft mit ~65 % Volumen zum Erhalt |
 | Marathon-Vorbereitung | 3 × Lauf, 1 × Ganzkörper | Wöchentlicher langer Lauf (auch im Deload, dann kürzer), Tempo/Intervalle, Kraft kurz (~60 % Volumen); Tapering in den letzten 14 Tagen (−30 % Volumen, kein langer Lauf ab 10 Tagen, nur locker ab 3 Tagen) |
@@ -163,7 +163,7 @@ Das Ziel legt fest, welche Einheiten in einer Woche vorkommen (bei z. B. 4 Tagen
 | Sportartspezifisch | je nach Saisonphase (s. u.) | Sportart (Fußball, Handball, Basketball, Volleyball, Tennis/Padel), Saisonphase und optional fester Spieltag |
 | Abnehmen | 3 × Ganzkörper, 1 × Lauf | Krafttraining bleibt (Muskelerhalt im Kaloriendefizit, ~85 % Volumen), Läufe überwiegend locker + Intervalle, Finisher; optionales Zielgewicht, angestrebtes Tempo 0,5–1 % Körpergewicht pro Woche (Anzeige im Fortschritt), Hinweise zu Alltagsbewegung und Protein (1,6–2,2 g/kg) über Claude |
 
-Hinweise: Bei 5–6 Tagen ergänzen Athletik- bzw. Regenerationstage den Plan, damit die 48-h-Regel einhaltbar bleibt. Mit nur 2 Tagen sind ca. 6–9 Sätze pro Muskel und Woche realistisch (wirksam, aber unter dem Optimum).
+Hinweise: Bei 5 Tagen ergänzt ein Athletiktag den Plan, damit die 48-h-Regel einhaltbar bleibt. Bei 6 Tagen gibt es für Muskel- und Kraftaufbau Unter- und Oberkörper je 3× (im Wechsel, jede Region alle 48 h) mit ca. ¾ der Sätze pro Einheit – so kommt jeder Muskel 3× pro Woche dran und mehr Wochenvolumen ist sinnvoll möglich. Die anderen Ziele behalten bei 6 Tagen Athletik-, Lauf- bzw. Regenerationstage. Mit nur 2 Tagen sind ca. 6–9 Sätze pro Muskel und Woche realistisch (wirksam, aber unter dem Optimum).
 
 ### Sportartspezifisch
 
@@ -259,8 +259,12 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
   auf (Schoenfeld 2021).
 - **Wochen-Check (Coach) ohne KI:** wertet die letzten 7–14 Tage nach festen Regeln aus:
   - Regelmäßigkeit: Einheiten gegenüber Plan. Nachgetragene Trainings (HIIT, Yoga, Padel, Teamtraining …) zählen als vollwertige Einheiten. Mehr Sätze pro Muskel gibt es grundsätzlich, wenn die Kraft-Einheiten selbst (aus dem Plan oder nachgetragenes Krafttraining) regelmäßig stattfinden – Ausnahme siehe nächster Punkt. Claude bekommt die Liste der nachgetragenen Trainings der letzten 14 Tage.
-  - Sätze pro Muskel im Mittel von 2 Wochen: unter dem Ziel → +2 Sätze/Woche bei regelmäßigem
-    Training, über 20 → −2. Wird ein Muskel 2 Wochen in Folge trainiert, liegt aber jeweils unter dem Ziel, und passen die
+  - Sätze pro Muskel im Mittel von 2 Wochen gegen den Zielbereich aus der Trainingshäufigkeit (s. „Wochenvolumen“
+    oben): unter dem Minimum → +2 Sätze/Woche bei regelmäßigem Training, über dem Maximum → −2. Sind die
+    Einheiten zeitlich schon voll (geplante Dauer im Schnitt ≥ eingestellte Minuten − 3), gibt es mehr Sätze nur,
+    wenn in derselben Körperregion gleichzeitig Sätze wegfallen (Umverteilung); sonst der Hinweis auf längere
+    Einheiten oder einen Trainingstag mehr. Die Wochen-Änderung wird auf die Einheiten verteilt, die den Muskel
+    trainieren. Wird ein Muskel 2 Wochen in Folge trainiert, liegt aber jeweils unter dem Ziel, und passen die
     Rückmeldungen (Anstrengung „passend“ oder „leicht“, nichts „zu schwer“, keine Gelenk-
     oder Muskelbeschwerden), gibt es die Erhöhung auch bei unregelmäßigem Training – dann mehr Sätze
     pro Einheit. Unter 5 Sätzen/Woche mit passenden Rückmeldungen +4 statt +2 (Dosis-Wirkung,

@@ -182,7 +182,7 @@ export const ROTATIONS = {
   3: ['FB_A', 'FB_B', 'FB_C'],
   4: ['UK_A', 'OK_A', 'UK_B', 'OK_B'],
   5: ['UK_A', 'OK_A', 'ATH', 'UK_B', 'OK_B'],
-  6: ['UK_A', 'OK_A', 'ATH', 'UK_B', 'OK_B', 'REG'],
+  6: ['UK_A', 'OK_A', 'UK_B', 'OK_B', 'UK_A', 'OK_B'],
 };
 
 const COND = {
@@ -259,7 +259,8 @@ export function recommendTemplate(data, date = todayISO()) {
   const runs = acts.filter((a) => a.type === 'jogging');
   const dRun = since(latest(runs.map((a) => a.date)));
   const vol = weeklyVolume(data, 7, date);
-  const deficit = (region) => (goal.volumeFocus ? REGION_MUSCLES[region].filter((m) => vol[m] < 10) : []);
+  const vt = volumeTargets(data);
+  const deficit = (region) => (goal.volumeFocus ? REGION_MUSCLES[region].filter((m) => vol[m] < vt[m].min) : []);
   const doneWeek = (id) => (id === 'RUN'
     ? runs.filter((a) => a.runType !== 'hx_runs' && daysBetween(a.date, date) < 7).length
     : sessions.filter((s) => s.template === id && daysBetween(s.date, date) < 7).length);
@@ -573,6 +574,33 @@ export function weeklyVolume(data, days = 7, endDate = todayISO()) {
   return vol;
 }
 
+// ---------- Zielbereich Sätze pro Muskel und Woche ----------
+// Richtet sich danach, wie oft der Muskel laut Wochenplan drankommt: pro Einheit bringen ca. 3–8 harte
+// Sätze pro Muskel den Großteil, darüber kaum mehr (Schoenfeld et al. 2017; Pelland et al. 2024).
+// 1× pro Woche: 6–8 · 2×: 10–16 · 3×+: 10–20. Bei 45-Minuten-Einheiten Untergrenze 8, Arme ab 6.
+const NO_STRENGTH_TPL = ['ATH', 'REG', 'RUN', 'HYX', 'PRIME', 'SP_C'];
+export function volumeTargets(data) {
+  const goal = goalOf(data);
+  const f = { lower: 0, upper: 0 };
+  rotationFor(data).forEach((id) => {
+    const t = TEMPLATES[id];
+    if (!t || NO_STRENGTH_TPL.includes(id)) return;
+    if (t.focus === 'lower' || t.focus === 'full') f.lower += 1;
+    if (t.focus === 'upper' || t.focus === 'full') f.upper += 1;
+  });
+  const base = goal.minSets || 10;
+  const out = {};
+  Object.keys(MUSCLES).forEach((m) => {
+    const freq = LOWER_M.includes(m) ? f.lower : m === 'bauch' ? Math.max(f.lower, f.upper) : f.upper;
+    let min = freq <= 1 ? Math.min(base, 6) : base;
+    if (data.profile.duration <= 45) min = Math.min(min, 8);
+    if (['bizeps', 'trizeps'].includes(m)) min = Math.min(min, 6);
+    out[m] = { freq, min, max: Math.max(min + 2, Math.min(20, Math.max(freq, 1) * 8)) };
+  });
+  return out;
+}
+export const muscleRegion = (m) => (LOWER_M.includes(m) ? 'lower' : 'upper');
+
 // ---------- Übungsauswahl ----------
 export function candidates(slot, equip, exclude = []) {
   return EXERCISES.filter((e) => e.slot === slot && available(e, equip) && !exclude.includes(e.id));
@@ -674,9 +702,11 @@ function setsFor(slotDef, week, deload, adj) {
 function muscleAdjustments(data) {
   const out = {};
   const list = (data.coach && data.coach.volumeAdjust) || [];
+  const vt = volumeTargets(data);
   for (const v of list) {
     const d = Number(v.delta) || 0;
-    if (d) out[v.muscle] = Math.sign(d) * Math.ceil(Math.abs(d) / 2);
+    // Wochen-Änderung auf die Einheiten verteilen, die den Muskel trainieren
+    if (d) out[v.muscle] = Math.sign(d) * Math.max(1, Math.round(Math.abs(d) / Math.max(1, (vt[v.muscle] || {}).freq || 2)));
   }
   return out;
 }
@@ -1450,7 +1480,11 @@ export function buildSession(data, { templateId, equip, runType }) {
   const dtr = daysToRace(data);
   const mi = matchInfo(data);
   const taper = dtr !== null && dtr <= 14;
-  const vf = goal.volume * (taper ? 0.7 : 1);
+  // 3× pro Woche dieselbe Region (6 Tage): pro Einheit ca. ¾ der Sätze – mehr Wochenvolumen als bei 2×,
+  // aber nicht über ca. 8 Sätze pro Muskel und Einheit
+  const vtB = volumeTargets(data);
+  const regionFreq = tpl.focus === 'lower' ? vtB.quadrizeps.freq : tpl.focus === 'upper' ? vtB.brust.freq : 0;
+  const vf = goal.volume * (taper ? 0.7 : 1) * (regionFreq >= 3 ? 0.75 : 1);
   const actAdj = activityAdjust(data, tpl.focus);
   const fb = feedbackAdjust(data, templateId);
   const feel = feelOf(data);
@@ -1719,28 +1753,42 @@ export function ruleReview(data, date = todayISO()) {
   // Mehr Sätze bei regelmäßigem Training – oder wenn ein Muskel 2 Wochen in Folge unter Ziel liegt und die
   // Rückmeldungen passen (keine Überlastung, keine Beschwerden): dann mehr Sätze pro Einheit, auch wenn
   // Einheiten ausfallen. Unter 5 Sätzen +4 (Dosis-Wirkung: Schoenfeld et al. 2017).
+  // Zielbereich je Muskel aus der Häufigkeit im Wochenplan (volumeTargets): unter dem Minimum +2, über dem
+  // Maximum −2. Sind die Einheiten zeitlich schon voll, gibt es mehr Sätze nur, wenn in derselben Region
+  // gleichzeitig Sätze wegfallen (Umverteilung) – sonst der Hinweis auf längere Einheiten oder einen Tag mehr.
   const vol = weeklyVolume(data, 14, date);
   const vol1 = weeklyVolume(data, 7, date); const vol2 = weeklyVolume(data, 7, plusDays(date, -7));
-  const lower = data.profile.days <= 2 ? 6 : goal.minSets || 10;
+  const vt = volumeTargets(data);
+  const timed = sess14.filter((s) => !s.logged && s.estMin && !['RUN', 'REG', 'HYX', 'PRIME'].includes(s.template)).slice(-4);
+  const full = timed.length >= 2 && timed.reduce((a, s) => a + s.estMin, 0) / timed.length >= data.profile.duration - 3;
   if (goal.volumeFocus && sess14.length >= 2) {
     const low = []; const high = [];
     ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess', 'bizeps', 'trizeps'].forEach((m) => {
       const v = vol[m] / 2;
-      const min = ['bizeps', 'trizeps'].includes(m) ? Math.min(lower, 6) : lower;
+      const { min, max, freq } = vt[m];
       // in beiden Wochen trainiert, aber jeweils unter Ziel (ein ganz ausgelassener Muskel braucht Einheiten, nicht mehr Sätze)
-      if (v < min - 1) low.push({ m, v, min, twoWeeks: vol1[m] > 0 && vol2[m] > 0 && vol1[m] < min && vol2[m] < min });
-      if (v > 20) high.push([m, v]);
+      if (v < min - 1) low.push({ m, v, min, max, freq, twoWeeks: vol1[m] > 0 && vol2[m] > 0 && vol1[m] < min && vol2[m] < min });
+      if (v > max + 1) high.push({ m, v, max, freq });
     });
     // Bei ausgefallenen Einheiten keine Erhöhung: fehlende Muskeln werden vorgezogen (s. u.), mehr Sätze für
     // schon trainierte Muskeln verlängern nur die Einheiten (Frequenz zweitrangig: Schoenfeld et al. 2019)
-    const raise = deload || lowAttendance ? [] : low.filter((x) => planRegular || (feedbackOk && x.twoWeeks));
-    raise.slice(0, 4).forEach(({ m, v, min, twoWeeks }) => volumeAdjust.push({
+    const wanted = deload || lowAttendance ? [] : low.filter((x) => planRegular || (feedbackOk && x.twoWeeks));
+    const freed = new Set(high.map((x) => muscleRegion(x.m)));
+    const raise = wanted.filter((x) => !full || freed.has(muscleRegion(x.m)));
+    const noTime = wanted.filter((x) => !raise.includes(x));
+    const perWeek = (f) => (f ? `${f}× pro Woche` : 'deinem Plan');
+    raise.slice(0, 4).forEach(({ m, v, min, max, freq, twoWeeks }) => volumeAdjust.push({
       muscle: m, delta: v < 5 && feedbackOk && twoWeeks ? 4 : 2,
-      reason: `Ø ${fmt1(v)} Sätze/Woche – Ziel mindestens ${min}.${planRegular ? '' : ' Rückmeldungen passen: mehr Sätze pro Einheit, auch wenn mal eine ausfällt.'}`,
+      reason: `Ø ${fmt1(v)} Sätze/Woche – Ziel ${min}–${max} bei ${perWeek(freq)}.${planRegular ? '' : ' Rückmeldungen passen: mehr Sätze pro Einheit, auch wenn mal eine ausfällt.'}`,
     }));
-    high.forEach(([m, v]) => volumeAdjust.push({ muscle: m, delta: -2, reason: `Ø ${fmt1(v)} Sätze/Woche – über 20 bringt kaum mehr und kostet Erholung.` }));
-    if (low.length) add(raise.length ? 'warn' : 'info', `Unter dem Zielvolumen: ${low.map((x) => `${MUSCLES[x.m]} ${fmt1(x.v)}`).join(', ')} Sätze/Woche${lowAttendance && !deload ? ' – vor allem durch ausgefallene Einheiten, daher keine zusätzlichen Sätze' : ''}.`);
-    else add('good', `Alle großen Muskeln im Zielbereich (≥ ${lower} Sätze/Woche).`);
+    high.forEach(({ m, v, max, freq }) => volumeAdjust.push({ muscle: m, delta: -2, reason: `Ø ${fmt1(v)} Sätze/Woche – bei ${perWeek(freq)} bringen mehr als ${max} kaum mehr (über 8 pro Einheit) und kosten Erholung.` }));
+    if (low.length) add(raise.length ? 'warn' : 'info', `Unter dem Zielvolumen: ${low.map((x) => `${MUSCLES[x.m]} ${fmt1(x.v)} (Ziel ${x.min}–${x.max})`).join(', ')} Sätze/Woche${lowAttendance && !deload ? ' – vor allem durch ausgefallene Einheiten, daher keine zusätzlichen Sätze' : ''}.`);
+    if (high.length) add('info', `Mehr als sinnvoll: ${high.map((x) => `${MUSCLES[x.m]} ${fmt1(x.v)} (bis ${x.max})`).join(', ')} Sätze/Woche – 2 Sätze weniger, die Zeit geht an andere Übungen.`);
+    if (noTime.length) {
+      add('info', `${noTime.map((x) => MUSCLES[x.m]).join(', ')}: mehr Sätze passen nicht in deine ${data.profile.duration} Minuten.`);
+      tips.push(`Für mehr Volumen bei ${noTime.map((x) => MUSCLES[x.m]).join(', ')}: Einheiten etwas länger planen oder einen Trainingstag mehr (Mehr → Profil).`);
+    }
+    if (!low.length && !high.length) add('good', 'Alle großen Muskeln im Zielbereich für deine Trainingshäufigkeit.');
   }
 
   // 2b. Große Muskelgruppen seit ≥ 10 Tagen ohne Satz (bei ausgefallenen Einheiten) → als Nächstes nachholen;
@@ -1911,6 +1959,7 @@ export function aiContext(data) {
   return {
     letzte_einheiten: recent,
     wochenvolumen_saetze_7_tage: weeklyVolume(data, 7),
+    zielbereich_saetze_pro_woche: Object.fromEntries(Object.entries(volumeTargets(data)).map(([m, t]) => [m, `${t.min}-${t.max} (${t.freq}x/Woche)`])),
     leistungstrends: trends,
     koerpergewicht: { aktuell_7_tage_mittel: bwNow, vor_4_wochen: bwThen, ...(goalOf(data).weightGoal && data.profile.goalWeight ? { zielgewicht: data.profile.goalWeight } : {}) },
     ...(() => {

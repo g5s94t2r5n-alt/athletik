@@ -7,7 +7,7 @@ import {
   feedbackAdjust, sessionRecords, allRecords, PAIN_NAME, autoEffort,
   tempoText, intervalPhases, bodyCompSeries, compAdjust, TEMPLATE_GROUPS, groupOf, nextVariant,
   HR_ZONES, hrBase, hrRange, hrPlan, hrSummary, painFocus, ruleReview, defaultRest, goalRir,
-  MUSCLE_NAME, strainFocus, soreActive, soreMuscles, performances, clearCaches, loggedTemplate, recordEligible,
+  MUSCLE_NAME, strainFocus, soreActive, soreMuscles, performances, clearCaches, loggedTemplate, recordEligible, volumeTargets,
 } from './engine.js';
 import { weeklyReview, reviewPromptText, parseReviewAnswer, CoachError, MODEL } from './coach.js';
 import { GOALS, GOAL, goalOf, rotationFor, daysToRace, weightStatus, SPORTS, SPORT, SEASONS, SEASON, WEEKDAYS, matchInfo, LEVELS, levelOf, levelHint } from './goals.js';
@@ -1361,12 +1361,14 @@ function drawCharts() {
     });
   }
   const vol = weeklyVolume(data, 7);
-  const volColor = (v) => cssVar(v < 10 ? '--peach' : v > 20 ? '--butter' : '--mint') || blue;
+  // Zielbereich je Muskel hängt davon ab, wie oft er pro Woche drankommt (2×: 10–16, 3×: 10–20 …)
+  const vt = volumeTargets(data);
+  const volColor = (k, v) => cssVar(v < vt[k].min ? '--peach' : v > vt[k].max ? '--butter' : '--mint') || blue;
   barChart($('#chart-vol'), {
-    title: 'Wochenvolumen pro Muskel', sub: 'Harte Sätze, letzte 7 Tage · Ziel 10–20',
-    items: Object.entries(MUSCLES).map(([k, label]) => ({ label, value: vol[k], color: volColor(vol[k]) })),
-    color: blue,
-    legend: [['im Ziel', cssVar('--mint') || blue], ['zu wenig', cssVar('--peach') || blue], ['viel', cssVar('--butter') || blue]],
+    title: 'Wochenvolumen pro Muskel', sub: `Harte Sätze, letzte 7 Tage · Ziel nach Häufigkeit, z. B. Brust ${vt.brust.min}–${vt.brust.max} bei ${vt.brust.freq}× pro Woche`,
+    items: Object.entries(MUSCLES).map(([k, label]) => ({ label, value: vol[k], color: volColor(k, vol[k]) })),
+    band: [vt.brust.min, vt.brust.max], color: blue,
+    legend: [['im Ziel', cssVar('--mint') || blue], ['zu wenig', cssVar('--peach') || blue], ['mehr als sinnvoll', cssVar('--butter') || blue]],
   });
 }
 

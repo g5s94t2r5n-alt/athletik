@@ -40,7 +40,7 @@ export const GOALS = [
     runCycle: ['run_4x4', 'run_tempo', 'run_3030', 'run_sprints', 'run_fartlek'],
     rot: {
       2: ['FB_A', 'FB_B'], 3: ['FB_A', 'FB_B', 'FB_C'], 4: ['UK_A', 'OK_A', 'UK_B', 'OK_B'],
-      5: ['UK_A', 'OK_A', 'ATH', 'UK_B', 'OK_B'], 6: ['UK_A', 'OK_A', 'ATH', 'UK_B', 'OK_B', 'REG'],
+      5: ['UK_A', 'OK_A', 'ATH', 'UK_B', 'OK_B'], 6: ['UK_A', 'OK_A', 'UK_B', 'OK_B', 'UK_A', 'OK_B'],
     },
     prompt: 'Ziel: 70 % Muskelaufbau, 30 % Athletik (Schnellkraft, Ausdauer, Mobilität).',
   },
@@ -51,7 +51,7 @@ export const GOALS = [
     runCycle: ['run_3030', 'run_sprints', 'run_4x4'],
     rot: {
       2: ['FB_A', 'FB_B'], 3: ['FB_A', 'FB_B', 'FB_C'], 4: ['UK_A', 'OK_A', 'UK_B', 'OK_B'],
-      5: ['UK_A', 'OK_A', 'UK_B', 'OK_B', 'ATH'], 6: ['UK_A', 'OK_A', 'UK_B', 'OK_B', 'ATH', 'REG'],
+      5: ['UK_A', 'OK_A', 'UK_B', 'OK_B', 'ATH'], 6: ['UK_A', 'OK_A', 'UK_B', 'OK_B', 'UK_A', 'OK_B'],
     },
     prompt: 'Ziel: Maximalkraft in Kniebeuge, Kreuzheben, Bank-/Schulterdrücken und Klimmzug steigern. Grundübungen schwer (3–6 Wdh., 1–3 Wdh. Reserve, 3–4 min Pause), Ergänzungsübungen 5–8 Wdh., wenig Isolation, Schnellkraft nur kurz als Aktivierung, kein Ausdauer-Finisher.',
   },

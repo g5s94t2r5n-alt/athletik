@@ -14,7 +14,7 @@ Die Regeln sind Vereinfachungen der Studienlage (Stand Ende 2026). Sie ersetzen 
 
 | Stellgröße | Regel in der App | Grundlage |
 |---|---|---|
-| Wochenvolumen | Zielbereich pro Muskel nach Häufigkeit im Wochenplan: pro Einheit ca. 3–8 harte Sätze pro Muskel bringen den Großteil, darüber kaum mehr. 1× pro Woche 6–8, 2× 10–16, 3× und öfter 10–20 Sätze (bei 45-min-Einheiten ab 8, Arme ab 6; Fitness/Abnehmen ab 6). Steigerung im Block | Schoenfeld et al. 2017 (Dosis-Wirkung Volumen); Pelland et al. 2024 (Meta-Regression Volumen & Frequenz) |
+| Wochenvolumen | Zielbereich pro Muskel nach Häufigkeit im Wochenplan: pro Einheit ca. 3–8 harte Sätze pro Muskel bringen den Großteil, darüber kaum mehr. 1× pro Woche 6–8, 2× 10–16, 3× und öfter 10–20 Sätze (bei 45-min-Einheiten ab 8, Arme ab 6; Fitness/Abnehmen ab 6). Ziele ohne Volumen-Fokus (Ausdauer, Marathon, HYROX, Sportart): Erhalt mit ca. 3–6 Sätzen pro Muskel und Trainingstag, höchstens 12 (Bickel et al. 2011). Steigerung im Block | Schoenfeld et al. 2017 (Dosis-Wirkung Volumen); Pelland et al. 2024 (Meta-Regression Volumen & Frequenz) |
 | Frequenz | Jede Muskelgruppe 2×/Woche (Ober-/Unterkörper-Split bzw. Ganzkörper) | Schoenfeld, Ogborn & Krieger 2016 (Frequenz-Metaanalyse); Pelland et al. 2024 |
 | Intensität | Sätze bis ca. 1–3 Wdh. vor Muskelversagen | Refalo et al. 2023 (Nähe zum Muskelversagen) |
 | Wiederholungen | Grundübungen 5–10, Isolation 8–15 (bis 20); breiter Bereich ist gleich wirksam | Schoenfeld et al. 2021 („Repetition Continuum“ neu bewertet) |
@@ -39,6 +39,7 @@ Die Regeln sind Vereinfachungen der Studienlage (Stand Ende 2026). Sie ersetzen 
 | Last jeder Einheit = Minuten × Anstrengung (leicht 3 / mittel 5 / hart 8) | Session-RPE-Methode, Foster et al. 2001 |
 | Hartes Ausdauertraining (oder ≥ 45 min mittel) in den letzten 48 h → kein Ausdauer-Finisher | Interferenz Ausdauer ↔ Explosivkraft, Schumann et al. 2022 |
 | Schon ≥ 2 Ausdauer-Reize in dieser Woche → kein Finisher nötig | Ziel ~2 Reize/Woche (s. o.) |
+| Weniger als 2 Ausdauer-Reize in den letzten 6 Tagen (Ziele mit Finisher, Einheiten ab 45 min) → kurzer Finisher bleibt auch bei knapper Zeit, dafür fällt eher eine Ergänzungsübung weg | Ziel ~2 Reize/Woche (s. o.) |
 | Harte Beinbelastung (HIIT, Joggen, CrossFit, Padel, Teamsport) in den letzten 48 h → 1 Sprung-Satz weniger | Ermüdung mindert Sprungqualität; Plyometrie braucht Frische |
 | Der Wochen-Check (Regel-Logik, optional Claude) bewertet die Gesamtlast der letzten 14 Tage | – |
 
@@ -230,6 +231,8 @@ Keine feste Reihenfolge – die App empfiehlt jedes Mal neu:
 
 Geprüft mit `tools/simulate.js`: alle Ziele inkl. Sportart (3 Saisonphasen, mit und ohne Spieltag) × 2–6 Trainingstage × 3 Startbedingungen über je 8 Wochen (inkl. Deload und Tapering) – alle Prüfungen bestanden.
 
+Der Wochen-Check wird zusätzlich mit `tools/scenarios.js` geprüft: 13 Verläufe über 6 Wochen (alle Ziele; Fortschritt, Stagnation, Ermüdung, Urlaub, Ausfälle mit Zusatzsport, Wettkampf, Gewicht zu schnell/zu langsam). Jede Woche läuft der Regel-Check, seine Anpassungen fließen wie in der App in die folgenden Einheiten ein; die Ergebnisse wurden wie bei einem Claude-Check bewertet und die Regeln danach angepasst.
+
 ## 4. Anpassung (die „lernende“ Komponente)
 
 Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
@@ -282,17 +285,38 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
     geschätztes 1RM und lösen keinen „Leistung gesunken“-Befund aus (Epley gilt nur für belastete Sätze
     mit wenigen Wdh.). Gilt auch für die Trends, die Claude bekommt.
   - „Leistung gesunken“: bestes geschätztes 1RM der letzten 2 Einheiten liegt ≥ 5 % unter dem Median
-    der 3 Einheiten davor (nur wenn es diese 3 Vergleichseinheiten gibt). Der Median statt des Bestwerts verhindert Fehlalarme durch einen einzelnen
+    der 3 Einheiten davor (nur wenn es diese 3 Vergleichseinheiten gibt). Einheiten aus Deload-Wochen zählen
+    dabei nicht – leichter trainieren ist dort gewollt. Nach dem Deload steigen die Gewichte vom letzten
+    normalen Satz aus weiter, nicht vom reduzierten Deload-Gewicht. Der Median statt des Bestwerts verhindert Fehlalarme durch einen einzelnen
     starken Tag (Tagesform, Übungsreihenfolge, Satzzahl).
   - Ermüdung: Leistung bei ≥ 2 Übungen um ≥ 5 % gesunken oder mehrfach viele Sätze unter dem
-    Wdh.-Ziel → 6 Tage Deload.
-  - Belastungssprung bei nachgetragenen Trainings: > 50 % mehr als in der Vorwoche.
-  - Läufe: Anzahl, langer Lauf, Anteil harter Läufe.
+    Wdh.-Ziel → 6 Tage Deload. In Block-Woche 4 folgt der Deload ohnehin (Hinweis: nicht auslassen). Direkt
+    nach einem Deload (≤ 10 Tage) kein zweiter, sondern 2 Wochen je 2 Sätze weniger für die großen Muskeln und
+    der Hinweis, Schlaf, Essen, Stress und Infekte zu prüfen. Im Tapering vor einem Wettkampf kein Deload.
+  - Zuletzt schon angepasst: Liegt ein Muskel trotz ±2 aus einem früheren Check (≥ 5 Tage her) weiter
+    außerhalb des Zielbereichs, gibt es ±4.
+  - Deload-Woche im 14-Tage-Fenster: zählt nicht als Volumen-Defizit; in der Deload-Woche selbst wird das
+    Volumen nicht bewertet, danach nur die letzten 7 Tage.
+  - Regelmäßigkeit und „ausgefallene Einheiten“ zählen nur Kraft-Einheiten (ohne Lauf-, Regenerations- und
+    Aktivierungseinheiten) gegen die geplanten Kraft-Einheiten. Fallen Kraft-Einheiten aus, heißt der Fokus
+    „Kraft-Einheiten einhalten“ – nachgetragene Trainings ersetzen sie nicht. Nach einer Trainingspause gibt
+    es keine Ermahnung zur Regelmäßigkeit.
+  - Belastungssprung bei nachgetragenen Trainings: > 50 % mehr als in der Vorwoche (nur Nachgetragenes;
+    Läufe aus dem Plan sind geplante Steigerung).
+  - Wettkampf (Marathon, HYROX): ≤ 14 Tage vorher Hinweis auf Tapering, ≤ 3 Tage „nur noch locker“, bis
+    14 Tage danach Regeneration und der Hinweis, ein neues Ziel zu setzen. Fokus und Zusammenfassung richten
+    sich dann nach dem Wettkampf.
+  - Läufe: Anzahl, langer Lauf, Anteil harter Ausdauereinheiten (Läufe und nachgetragenes Rad, Schwimmen …;
+    polarisiert ≈ 80 % locker). Der Plan selbst setzt bei Ausdauer und Marathon höchstens 1 harten Lauf in
+    7 Tagen (ab 4 Läufen pro Woche 2), der Rest locker oder lang.
   - Ausdauerreize (Ziele mit Finisher: Muskelaufbau & Athletik, Fitness, Abnehmen): Ziel 2 in 7 Tagen
     (Wilson et al. 2012). Gezählt werden erledigte Finisher/Zone-2-Blöcke, Läufe und nachgetragene
     Ausdauer ab „mittel“ oder ≥ 30 min. Weniger als 2 → Befund und konkreter Vorschlag: 1× Intervalle
     (z. B. 4 × 4 min) und/oder 1× 30–40 min Zone 2, je nachdem, was fehlt. Nicht in der Deload-Woche.
   - Sportart: Teamtrainings, Nordic Curls.
+  - Abnehmen: Tempo 0,5–1 % pro Woche; zu schnell → ca. 200–300 kcal pro Tag mehr, zu langsam → ca. 200 kcal
+    weniger oder mehr Alltagsbewegung. Liegt das Gewicht außerhalb des Ziels, wird das zum Fokus, wenn sonst
+    nichts Wichtigeres ansteht.
   - Körpergewicht beim Ziel Muskelaufbau (7-Tage-Mittel, auf 4 Wochen umgerechnet): Ziel +1 bis +2 %
     (≈ 0,25–0,5 % pro Woche), bei sehr Fortgeschrittenen (Kraftniveau „Stark“ und höher) +0,5 bis +1 %
     (Iraki et al. 2019). Darunter → ca. 150–200 kcal pro Tag mehr, darüber → ca. 150–200 kcal weniger.

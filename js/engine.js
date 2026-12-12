@@ -531,7 +531,10 @@ export function target(data, ex, lo, hi, deload) {
     const w = Math.max(step || 1, roundTo(est.w * dl, step || 1));
     return { w, note: `Richtwert ${est.basis} – erste Sätze mit ${goalRir(data)} Wdh. Reserve testen und anpassen.` };
   }
-  const last = hist[0];
+  // Nach einem Deload vom letzten normalen Satz aus weitersteigern (nicht vom −10-%-Deload-Gewicht)
+  const ref = deload ? hist : hist.filter((h) => !h.deload);
+  const histR = ref.length ? ref : hist;
+  const last = histR[0];
   const topW = Math.max(...last.sets.map((s) => s.w));
   const top = last.sets.filter((s) => s.w === topW);
   const sameRange = last.lo === lo && last.hi === hi;
@@ -547,7 +550,7 @@ export function target(data, ex, lo, hi, deload) {
     if (step) { w = topW + step; note = `+${String(step).replace('.', ',')} kg – letztes Mal überall ${hi}+ Wdh.`; }
     else note = `Oberes Ziel erreicht – langsameres Tempo oder schwerere Variante.`;
   } else if (top.some((s) => s.r < lo)) {
-    const prev = hist[1];
+    const prev = histR[1];
     const prevMiss = prev && prev.lo === lo && prev.hi === hi && prev.sets.some((s) => s.r < lo);
     if (prevMiss && step) { w = topW * 0.95; note = '−5 %: zweimal unter dem Wdh.-Ziel.'; }
     else note = 'Gleiches Gewicht – Wdh. aufbauen.';
@@ -592,6 +595,9 @@ export function volumeTargets(data) {
   const out = {};
   Object.keys(MUSCLES).forEach((m) => {
     const freq = LOWER_M.includes(m) ? f.lower : m === 'bauch' ? Math.max(f.lower, f.upper) : f.upper;
+    // Ausdauer-, Lauf-, HYROX- und Sportart-Ziele: Kraft erhalten – etwa ein Drittel des Aufbau-Volumens reicht
+    // (Bickel et al. 2011); bewusst wenig, damit Laufen und Sport frisch bleiben
+    if (!goal.volumeFocus) { out[m] = { freq, min: 3, max: Math.min(12, Math.max(freq, 1) * 6), keep: true }; return; }
     let min = freq <= 1 ? Math.min(base, 6) : base;
     if (data.profile.duration <= 45) min = Math.min(min, 8);
     if (['bizeps', 'trizeps'].includes(m)) min = Math.min(min, 6);
@@ -1318,6 +1324,15 @@ export function autoRunType(data) {
   const runTarget = rotationFor(data).filter((x) => x === 'RUN').length;
   const runsWeek = recentActivities(data, 7).filter((a) => a.type === 'jogging' && a.runType !== 'hx_runs').length;
   if (runTarget && runsWeek >= runTarget) return { id: 'run_easy', why: `Wochenziel (${runTarget} ${runTarget === 1 ? 'Lauf' : 'Läufe'}) schon erreicht – heute nur locker.` };
+  // Polarisiert (Ausdauer, Marathon): höchstens 1 harter Lauf in 7 Tagen (ab 4 Läufen pro Woche 2), der Rest
+  // locker oder lang – etwa 80/20 (Stöggl & Sperlich 2014)
+  if (['endurance', 'marathon'].includes(goal.id) && !(dtr !== null && dtr <= 10)) {
+    const hardWeek = runs.filter((r) => daysBetween(r.date, todayISO()) < 7 && RUN_INTENSITY[r.runType] === 'hart').length;
+    if (hardWeek >= (runTarget >= 4 ? 2 : 1)) {
+      const longDue = goal.longRun && !runs.some((r) => r.runType === 'run_long' && daysBetween(r.date, todayISO()) < 6);
+      return longDue ? { id: 'run_long', why: 'Langer Lauf dieser Woche steht noch aus.' } : { id: 'run_easy', why: 'Diese Woche gab es schon einen harten Lauf – polarisiert heißt: der Rest locker.' };
+    }
+  }
   const taper = dtr !== null && dtr <= 10;
   const hadLong = runs.some((r) => r.runType === 'run_long' && daysBetween(r.date, todayISO()) < 6);
   if (goal.longRun && !hadLong && !taper) return { id: 'run_long', why: 'Langer Lauf dieser Woche steht noch aus.' };
@@ -1570,7 +1585,12 @@ export function buildSession(data, { templateId, equip, runType }) {
   addRegionWork(data, session, equip, { full: !tpl.light });
   applyMuscleCare(data, session, equip);
   // Zone-2-Teil der Regeneration und Spielausdauer sind Hauptinhalt und werden nicht gestrichen
-  fitDuration(session, data.profile.duration, equip, !!tpl.condMain || tpl.cond === 'zone2', goal.reps !== 'strength' && !tpl.light);
+  // Ziele mit Finisher: Fehlen diese Woche noch Ausdauerreize (Ziel 2), bleibt ein kurzer Finisher auch bei
+  // knapper Zeit – dafür fällt eher eine Ergänzungsübung weg
+  const stimWeek = data.sessions.filter((x) => daysBetween(x.date, todayISO()) >= 0 && daysBetween(x.date, todayISO()) < 6 && x.blocks.some((b) => b.type === 'conditioning' && b.items.some((it) => it.done))).length
+    + recentActivities(data, 6).filter((a) => ACT[a.type]?.cardio && (a.intensity !== 'leicht' || Number(a.minutes) >= 30)).length;
+  const keepShort = !!goal.finisher && stimWeek < 2 && data.profile.duration >= 45;
+  fitDuration(session, data.profile.duration, equip, !!tpl.condMain || tpl.cond === 'zone2', goal.reps !== 'strength' && !tpl.light, keepShort);
   const isoItems = strength.filter((it) => ISOLATION.includes(EX[it.exId].slot) && !it.ss);
   if (isoItems.length >= 3) {
     // Beispiel-Paar aus den tatsächlich geplanten Isolationsübungen
@@ -1604,7 +1624,7 @@ function makeSupersets(session, over) {
 
 // Kürzt nach Priorität, bis die Einheit in die gewünschte Zeit passt. Bei Hypertrophie-Zielen zuerst
 // Supersätze statt Übungen zu streichen.
-function fitDuration(session, minutes, equip, keepCond = false, superset = false) {
+function fitDuration(session, minutes, equip, keepCond = false, superset = false, keepShort = false) {
   const strength = session.blocks.find((b) => b.type === 'strength');
   const power = session.blocks.find((b) => b.type === 'power');
   const items = () => [...(strength ? strength.items : []), ...(power ? power.items : [])].reverse();
@@ -1632,7 +1652,7 @@ function fitDuration(session, minutes, equip, keepCond = false, superset = false
     const big2 = items().find((it) => it.prio === 2 && it.sets.length > 2);
     if (big2) { big2.sets.pop(); continue; }
     const c = session.blocks.find((b) => b.type === 'conditioning');
-    if (c && minutes < 60 && !keepCond) { session.blocks.splice(session.blocks.indexOf(c), 1); continue; }
+    if (c && minutes < 60 && !keepCond && !keepShort) { session.blocks.splice(session.blocks.indexOf(c), 1); continue; }
     const big1 = items().find((it) => it.prio === 1 && !it.main && it.sets.length > 2);
     if (big1) { big1.sets.pop(); continue; }
     const p2 = items().find((it) => it.prio === 2 && !it.keep);
@@ -1694,7 +1714,7 @@ export function exerciseSeries(data, exId) {
       const e = e1rm(loadOf(data, ex, s.w, p.date), s.r);
       if (e > best.e) best = { w: s.w, r: s.r, e };
     }
-    return { date: p.date, e1rm: Math.round(best.e * 10) / 10, w: best.w, r: best.r, bw: ex.load === 'bw' };
+    return { date: p.date, e1rm: Math.round(best.e * 10) / 10, w: best.w, r: best.r, bw: ex.load === 'bw', deload: p.deload };
   });
 }
 
@@ -1726,6 +1746,26 @@ export function ruleReview(data, date = todayISO()) {
   const acts7 = (data.activities || []).filter((a) => age(a.date) >= 0 && age(a.date) < 7);
   const acts14 = (data.activities || []).filter((a) => age(a.date) >= 0 && age(a.date) < 14);
   const { week, deload } = blockInfo(data, date);
+  // Trainingspause (≥ 7 Tage ohne Einheit oder nachgetragenes Training), die ins 14-Tage-Fenster reicht: Der
+  // Mittelwert würde das Volumen sonst halbieren. Bewertet wird nur die Zeit nach der Pause (ab einer vollen
+  // Woche), und es gibt keine Satz-Erhöhung – nach einer Pause erst wieder ins gewohnte Volumen finden.
+  const trainAges = new Set([...data.sessions.map((s) => s.date), ...(data.activities || []).map((a) => a.date)].map(age).filter((a) => a >= 0 && a < 28));
+  let pause = null; let run = 0;
+  for (let a = 27; a >= 0; a--) {
+    if (!trainAges.has(a)) { run += 1; continue; }
+    if (run >= 7 && a + 1 <= 13) pause = { from: a + run, to: a + 1, after: a + 1 };
+    run = 0;
+  }
+  if (run >= 7) pause = { from: run - 1, to: 0, after: 0 }; // Pause dauert noch an
+  const dm = (n) => { const iso = plusDays(date, -n); return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`; };
+  const pauseText = pause ? `Trainingspause ${dm(pause.from)}–${dm(pause.to)}` : '';
+  // Deload-Einheiten im Fenster zählen weder als Leistungsabfall noch als Volumen-Defizit
+  const deloadIn7 = sess7.some((s) => s.deload); const deloadIn14 = sess14.some((s) => s.deload);
+  // Wettkampf: Tapering in den letzten 14 Tagen, danach 1–2 Wochen Regeneration
+  const dtr = goal.race ? daysToRace(data, date) : null;
+  const sinceRace = goal.race && data.profile.goalDate && dtr === null ? daysBetween(data.profile.goalDate, date) : null;
+  const taper = dtr !== null && dtr <= 14;
+  const postRace = sinceRace !== null && sinceRace >= 0 && sinceRace <= 14;
 
   // 1. Regelmäßigkeit: nachgetragene Trainings (HIIT, Yoga, Padel …) zählen als Einheiten mit
   const planned = data.profile.days;
@@ -1733,14 +1773,17 @@ export function ruleReview(data, date = todayISO()) {
   const regular = sess14.length + acts14.length >= Math.round(planned * 2 * 0.75);
   // Mehr Sätze pro Muskel nur, wenn die Kraft-Einheiten selbst regelmäßig stattfinden
   // (nachgetragenes Krafttraining zählt mit, auch ohne eingetragene Sätze)
-  const planRegular = sess14.length >= Math.round(planned * 2 * 0.75);
+  // Kraft-Einheiten: ohne Lauf-, Regenerations- und Aktivierungseinheiten (die bringen keine Sätze)
+  const isStrength = (s) => !['RUN', 'REG', 'PRIME'].includes(s.template);
+  const plannedStrength = rot.filter((id) => !['RUN', 'REG', 'PRIME'].includes(id)).length || planned;
+  const planRegular = sess14.filter(isStrength).length >= Math.round(plannedStrength * 2 * 0.75);
   // Weniger als 2/3 der geplanten Kraft-Einheiten in 7 Tagen: Das Defizit kommt von ausgefallenen Einheiten
-  const lowAttendance = sess7.length < planned * 2 / 3;
+  const lowAttendance = sess7.filter(isStrength).length < plannedStrength * 2 / 3;
   const plan7 = sess7.filter((s) => !s.logged).length;
   const logged7 = total7 - plan7;
   const unitsText = `${total7} von ${planned} Einheiten diese Woche${logged7 ? ` (${plan7} Plan, ${logged7} nachgetragen)` : ''}.`;
   add(total7 >= planned ? 'good' : total7 >= planned - 1 ? 'info' : 'warn', unitsText);
-  if (!regular) tips.push(`Regelmäßigkeit vor Umfang: Versuch, die ${planned} Einheiten pro Woche einzuhalten – sonst lieber Tage reduzieren (Mehr → Profil).`);
+  if (!regular && !pause && !postRace) tips.push(`Regelmäßigkeit vor Umfang: Versuch, die ${planned} Einheiten pro Woche einzuhalten – sonst lieber Tage reduzieren (Mehr → Profil).`);
 
   // Rückmeldungen der letzten Einheiten (Anstrengung aus den Wdh.) und Beschwerden der letzten 2 Wochen
   const efforts = data.sessions.filter((s) => age(s.date) >= 0 && age(s.date) < 14).slice(-4).map(effortOf);
@@ -1760,30 +1803,25 @@ export function ruleReview(data, date = todayISO()) {
   const vol1 = weeklyVolume(data, 7, date); const vol2 = weeklyVolume(data, 7, plusDays(date, -7));
   const vt = volumeTargets(data);
   const timed = sess14.filter((s) => !s.logged && s.estMin && !['RUN', 'REG', 'HYX', 'PRIME'].includes(s.template)).slice(-4);
-  // Trainingspause (≥ 7 Tage ohne Einheit oder nachgetragenes Training), die ins 14-Tage-Fenster reicht: Der
-  // Mittelwert würde das Volumen sonst halbieren. Bewertet wird nur die Zeit nach der Pause (ab einer vollen
-  // Woche), und es gibt keine Satz-Erhöhung – nach einer Pause erst wieder ins gewohnte Volumen finden.
-  const trainAges = new Set([...data.sessions.map((s) => s.date), ...(data.activities || []).map((a) => a.date)].map(age).filter((a) => a >= 0 && a < 28));
-  let pause = null; let run = 0;
-  for (let a = 27; a >= 0; a--) {
-    if (!trainAges.has(a)) { run += 1; continue; }
-    if (run >= 7 && a + 1 <= 13) pause = { from: a + run, to: a + 1, after: a + 1 };
-    run = 0;
-  }
-  if (run >= 7) pause = { from: run - 1, to: 0, after: 0 }; // Pause dauert noch an
-  const dm = (n) => { const iso = plusDays(date, -n); return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`; };
-  const pauseText = pause ? `Trainingspause ${dm(pause.from)}–${dm(pause.to)}` : '';
   const full = timed.length >= 2 && timed.reduce((a, s) => a + s.estMin, 0) / timed.length >= data.profile.duration - 3;
-  if (goal.volumeFocus && sess14.length >= 2 && pause && pause.after < 7) {
+  // Vorherige Anpassung: liegt ein Muskel trotz ±2 aus einem früheren Check (≥ 5 Tage her) noch außerhalb, ±4
+  const prevAdj = (data.coach && data.coach.volumeAdjust) || [];
+  const prevAge = data.coach ? age(data.coach.date) : 99;
+  const escalate = (m, sign) => { const pa = prevAdj.find((x) => x.muscle === m); return !!pa && Math.sign(pa.delta) === sign && (Math.abs(pa.delta) >= 4 || prevAge >= 5); };
+  if (goal.volumeFocus && sess14.length >= 2 && (deload || deloadIn7)) {
+    add('info', 'Deload: Das Volumen ist bewusst reduziert und wird nach der Deload-Woche wieder bewertet.');
+  } else if (goal.volumeFocus && sess14.length >= 2 && pause && pause.after < 7) {
     add('info', `${pauseText}: Das Wochenvolumen wird erst wieder bewertet, wenn seit der Pause eine volle Woche trainiert ist – bis dahin keine Satz-Erhöhung.`);
   } else if (goal.volumeFocus && sess14.length >= 2) {
     if (pause) add('info', `${pauseText}: Volumen nur aus den letzten 7 Tagen bewertet, noch keine Satz-Erhöhung.`);
+    // Nach einer Pause oder einer Deload-Woche nur die letzten 7 Tage werten
+    const recentOnly = !!pause || deloadIn14;
     const low = []; const high = [];
     ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess', 'bizeps', 'trizeps'].forEach((m) => {
-      const v = pause ? vol1[m] : vol[m] / 2;
+      const v = recentOnly ? vol1[m] : vol[m] / 2;
       const { min, max, freq } = vt[m];
       // in beiden Wochen trainiert, aber jeweils unter Ziel (ein ganz ausgelassener Muskel braucht Einheiten, nicht mehr Sätze)
-      if (v < min - 1) low.push({ m, v, min, max, freq, twoWeeks: vol1[m] > 0 && vol2[m] > 0 && vol1[m] < min && vol2[m] < min });
+      if (v < min - 1) low.push({ m, v, min, max, freq, twoWeeks: !recentOnly && vol1[m] > 0 && vol2[m] > 0 && vol1[m] < min && vol2[m] < min });
       if (v > max + 1) high.push({ m, v, max, freq });
     });
     // Bei ausgefallenen Einheiten keine Erhöhung: fehlende Muskeln werden vorgezogen (s. u.), mehr Sätze für
@@ -1793,16 +1831,21 @@ export function ruleReview(data, date = todayISO()) {
     const raise = wanted.filter((x) => !full || freed.has(muscleRegion(x.m)));
     const noTime = wanted.filter((x) => !raise.includes(x));
     const perWeek = (f) => (f ? `${f}× pro Woche` : 'deinem Plan');
-    raise.slice(0, 4).forEach(({ m, v, min, max, freq, twoWeeks }) => volumeAdjust.push({
-      muscle: m, delta: v < 5 && feedbackOk && twoWeeks ? 4 : 2,
-      reason: `Ø ${fmt1(v)} Sätze/Woche – Ziel ${min}–${max} bei ${perWeek(freq)}.${planRegular ? '' : ' Rückmeldungen passen: mehr Sätze pro Einheit, auch wenn mal eine ausfällt.'}`,
-    }));
-    high.forEach(({ m, v, max, freq }) => volumeAdjust.push({ muscle: m, delta: -2, reason: `Ø ${fmt1(v)} Sätze/Woche – bei ${perWeek(freq)} bringen mehr als ${max} kaum mehr (über 8 pro Einheit) und kosten Erholung.` }));
-    if (low.length) add(raise.length ? 'warn' : 'info', `Unter dem Zielvolumen: ${low.map((x) => `${MUSCLES[x.m]} ${fmt1(x.v)} (Ziel ${x.min}–${x.max})`).join(', ')} Sätze/Woche${lowAttendance && !deload ? ' – vor allem durch ausgefallene Einheiten, daher keine zusätzlichen Sätze' : ''}.`);
-    if (high.length) add('info', `Mehr als sinnvoll: ${high.map((x) => `${MUSCLES[x.m]} ${fmt1(x.v)} (bis ${x.max})`).join(', ')} Sätze/Woche – 2 Sätze weniger, die Zeit geht an andere Übungen.`);
+    raise.slice(0, 4).forEach(({ m, v, min, max, freq, twoWeeks }) => {
+      const big = (v < 5 && feedbackOk && twoWeeks) || (escalate(m, 1) && feedbackOk);
+      volumeAdjust.push({
+        muscle: m, delta: big ? 4 : 2,
+        reason: `Ø ${fmt1(v)} Sätze/Woche – Ziel ${min}–${max} bei ${perWeek(freq)}.${escalate(m, 1) ? ' Schon zuletzt erhöht und noch darunter.' : ''}${planRegular ? '' : ' Rückmeldungen passen: mehr Sätze pro Einheit, auch wenn mal eine ausfällt.'}`,
+      });
+    });
+    high.forEach(({ m, v, max, freq }) => volumeAdjust.push({ muscle: m, delta: escalate(m, -1) ? -4 : -2, reason: `Ø ${fmt1(v)} Sätze/Woche – bei ${perWeek(freq)} bringen mehr als ${max} kaum mehr (über 8 pro Einheit) und kosten Erholung.${escalate(m, -1) ? ' Trotz Reduktion noch darüber.' : ''}` }));
+    // Viele Muskeln betroffen → eine kurze Meldung statt einer langen Liste
+    const list = (arr, f) => (arr.length > 3 ? `${arr.length} von 8 Muskeln, u. a. ${[...arr].sort((a, b) => a.v - b.v).slice(0, 3).map(f).join(', ')}` : arr.map(f).join(', '));
+    if (low.length) add(raise.length ? 'warn' : 'info', `Unter dem Zielvolumen: ${list(low, (x) => `${MUSCLES[x.m]} ${fmt1(x.v)} (Ziel ${x.min}–${x.max})`)} Sätze/Woche${lowAttendance && !deload ? ' – vor allem durch ausgefallene Einheiten, daher keine zusätzlichen Sätze' : ''}.`);
+    if (high.length) add('info', `Mehr als sinnvoll: ${high.map((x) => `${MUSCLES[x.m]} ${fmt1(x.v)} (bis ${x.max})`).join(', ')} Sätze/Woche – weniger Sätze, die Zeit geht an andere Übungen.`);
     if (noTime.length) {
-      add('info', `${noTime.map((x) => MUSCLES[x.m]).join(', ')}: mehr Sätze passen nicht in deine ${data.profile.duration} Minuten.`);
-      tips.push(`Für mehr Volumen bei ${noTime.map((x) => MUSCLES[x.m]).join(', ')}: Einheiten etwas länger planen oder einen Trainingstag mehr (Mehr → Profil).`);
+      add('info', `${noTime.length > 3 ? `Bei ${noTime.length} Muskeln passen mehr Sätze` : `${noTime.map((x) => MUSCLES[x.m]).join(', ')}: mehr Sätze passen`} nicht in deine ${data.profile.duration} Minuten.${data.profile.days <= 2 ? ' Mit 2 Tagen sind etwa 6–8 Sätze pro Muskel realistisch – wirksam, aber unter dem Optimum.' : ''}`);
+      tips.push(`Für mehr Volumen: Einheiten länger planen (z. B. ${data.profile.duration + 15} min) oder einen Trainingstag mehr (Mehr → Profil).`);
     }
     if (!low.length && !high.length) add('good', 'Alle großen Muskeln im Zielbereich für deine Trainingshäufigkeit.');
   }
@@ -1827,7 +1870,7 @@ export function ruleReview(data, date = todayISO()) {
   // Bandübungen liefern mit Epley Scheinwerte und Fehlalarme (Epley gilt für belastete Sätze mit wenigen Wdh.)
   const up = []; const flat = []; const down = [];
   trackedExercises(data).filter(trendable).slice(0, 10).forEach((ex) => {
-    const ser = exerciseSeries(data, ex.id).filter((x) => age(x.date) >= 0);
+    const ser = exerciseSeries(data, ex.id).filter((x) => age(x.date) >= 0 && !x.deload); // Deload ist kein Leistungsabfall
     if (ser.length < 3) return;
     const last = Math.max(...ser.slice(-2).map((x) => x.e1rm));
     const prev = ser.slice(-5, -2).map((x) => x.e1rm);
@@ -1843,17 +1886,34 @@ export function ruleReview(data, date = todayISO()) {
   if (flat.length) add('info', `Stagniert: ${flat.slice(0, 4).join(', ')} – die App wählt dafür automatisch eine Variante.`);
   if (down.length) add('warn', `Leistung gesunken: ${down.slice(0, 4).join(', ')}.`);
 
-  // 4. Ermüdung → Deload (dann keine zusätzlichen Sätze)
+  // 4. Ermüdung → Deload (dann keine zusätzlichen Sätze). In Block-Woche 4 folgt der Deload ohnehin; direkt nach
+  // einem Deload kein zweiter, sondern weniger Sätze und Erholung prüfen; im Tapering steuert der Wettkampf
   const hardCount = efforts.filter((e) => e === 'too_hard').length;
-  const deloadNow = !deload && week !== 4 && (down.length >= 2 || hardCount >= 2);
-  if (deloadNow) for (let i = volumeAdjust.length - 1; i >= 0; i--) if (volumeAdjust[i].delta > 0) volumeAdjust.splice(i, 1);
-  if (deloadNow) add('warn', `Ermüdungszeichen (${down.length >= 2 ? 'Leistung bei mehreren Übungen gesunken' : 'mehrfach viele Sätze unter dem Wdh.-Ziel'}) – die nächsten 6 Tage Deload.`);
-  else if (efforts.filter((e) => e === 'easy').length >= 3) add('info', 'Zuletzt oft am oberen Wdh.-Ende – die Gewichte steigen automatisch, gern etwas mutiger einsteigen.');
+  const fatigue = down.length >= 2 || hardCount >= 2;
+  const fatigueWhy = down.length >= 2 ? 'Leistung bei mehreren Übungen gesunken' : 'mehrfach viele Sätze unter dem Wdh.-Ziel';
+  const recentDeload = data.sessions.some((s) => s.deload && age(s.date) >= 0 && age(s.date) < 10) && !deload;
+  const deloadNow = !deload && week !== 4 && fatigue && !recentDeload && !taper;
+  const dropPlus = () => {
+    for (let i = volumeAdjust.length - 1; i >= 0; i--) if (volumeAdjust[i].delta > 0) volumeAdjust.splice(i, 1);
+    findings.forEach((f) => { if (f.text.startsWith('Unter dem Zielvolumen')) f.kind = 'info'; });
+  };
+  if (deloadNow) { dropPlus(); add('warn', `Ermüdungszeichen (${fatigueWhy}) – die nächsten 6 Tage Deload.`); }
+  else if (fatigue && !deload && week === 4 && !taper) { dropPlus(); add('warn', `Ermüdungszeichen (${fatigueWhy}) – nächste Woche ist Deload, genau richtig: nicht auslassen.`); }
+  else if (fatigue && recentDeload && !taper) {
+    dropPlus();
+    ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess'].forEach((m) => {
+      const i = volumeAdjust.findIndex((x) => x.muscle === m); if (i >= 0) volumeAdjust.splice(i, 1);
+      volumeAdjust.push({ muscle: m, delta: -2, reason: 'Trotz Deload weiter ermüdet – 2 Wochen weniger Sätze.' });
+    });
+    add('warn', `Trotz Deload weiter Ermüdungszeichen (${fatigueWhy}) – statt eines zweiten Deloads 2 Sätze weniger pro Muskel und Woche.`);
+    tips.unshift('Erholung prüfen: 7–9 h Schlaf, genug essen (kein großes Defizit), Stress und beginnende Infekte im Blick behalten.');
+  } else if (efforts.filter((e) => e === 'easy').length >= 3) add('info', 'Zuletzt oft am oberen Wdh.-Ende – die Gewichte steigen automatisch, gern etwas mutiger einsteigen.');
 
   // 5. Belastungssprung (nachgetragene Trainings, Session-RPE)
-  const load7 = activitySummary(data, 7).load; const load14 = activitySummary(data, 14).load - load7;
+  const logLoad = (from, to) => (data.activities || []).filter((a) => age(a.date) >= from && age(a.date) < to).reduce((sum, a) => sum + activityLoad(a), 0);
+  const load7 = logLoad(0, 7); const load14 = logLoad(7, 14);
   if (load14 > 300 && load7 > load14 * 1.5) {
-    add('warn', `Zusatz-Belastung stark gestiegen (${load14} → ${load7}, +${Math.round((load7 / load14 - 1) * 100)} %).`);
+    add('warn', `Belastung durch nachgetragene Trainings stark gestiegen (${load14} → ${load7}, +${Math.round((load7 / load14 - 1) * 100)} %).`);
     tips.push('Große Belastungssprünge vermeiden: Die nächste Woche nicht weiter steigern.');
   }
 
@@ -1863,10 +1923,13 @@ export function ruleReview(data, date = todayISO()) {
     const runs = recentActivities(data, 7, date).filter((a) => a.type === 'jogging' && a.runType !== 'hx_runs');
     add(runs.length >= runTarget ? 'good' : 'info', `${runs.length} von ${runTarget} Läufen diese Woche.`);
     if (goal.longRun && !runs.some((r) => r.runType === 'run_long')) tips.push('Der lange Lauf hat diese Woche gefehlt – er ist die Schlüsseleinheit für den Marathon.');
-    const r14 = recentActivities(data, 14, date).filter((a) => a.type === 'jogging');
-    const hardShare = r14.length >= 4 ? r14.filter((a) => a.intensity === 'hart').length / r14.length : null;
-    if (hardShare != null && hardShare > 0.4 && ['endurance', 'marathon'].includes(goal.id)) tips.push(`Zuletzt ${Math.round(hardShare * 100)} % harte Läufe – polarisiert heißt etwa 80 % locker.`);
+    // Polarisiert über alle Ausdauereinheiten (auch Rad, Schwimmen … aus den Nachträgen)
+    const e14 = recentActivities(data, 14, date).filter((a) => ACT[a.type]?.cardio && Number(a.minutes) >= 20 && a.runType !== 'hx_runs');
+    const hardShare = e14.length >= 4 ? e14.filter((a) => a.intensity === 'hart').length / e14.length : null;
+    if (hardShare != null && hardShare > 0.4 && ['endurance', 'marathon'].includes(goal.id) && !taper) tips.push(`Zuletzt ${Math.round(hardShare * 100)} % harte Ausdauereinheiten – polarisiert heißt etwa 80 % locker.`);
   }
+  if (taper) add('info', dtr <= 3 ? `Wettkampf ${dtr === 0 ? 'heute' : `in ${dtr} ${dtr === 1 ? 'Tag' : 'Tagen'}`}: nur noch locker, viel schlafen, Kohlenhydrate auffüllen.` : `Noch ${dtr} Tage bis zum Wettkampf – Tapering: weniger Umfang, kurze knackige Reize behalten${goal.longRun && dtr <= 10 ? ', kein langer Lauf mehr' : ''}.`);
+  if (postRace) add('info', `Wettkampf vor ${sinceRace} ${sinceRace === 1 ? 'Tag' : 'Tagen'} – 1–2 Wochen locker regenerieren, dann ein neues Ziel oder Wettkampfdatum setzen (Mehr → Profil).`);
 
   // 6b. Ausdauerreize (Ziele mit Athletik/Ausdauer-Anteil): ~2 pro Woche halten die aerobe Fitness, ohne den
   // Muskelaufbau messbar zu stören (Wilson et al. 2012) – 1× Intervalle, 1× Zone 2. Gezählt: erledigte
@@ -1899,13 +1962,14 @@ export function ruleReview(data, date = todayISO()) {
 
   // 8. Körpergewicht und Körperzusammensetzung
   const bw = bodyweightSeries(data);
+  let weightFocus = '';
   if (goal.weightGoal) {
     const ws = weightStatus(data, bw);
     if (ws.pctWeek != null) {
       const p = -ws.pctWeek;
       add(p < 0.25 ? 'info' : p <= 1 ? 'good' : 'warn', `Abnehm-Tempo ${fmt1(Math.abs(ws.pctWeek))} % pro Woche (Ziel 0,5–1 %).`);
-      if (p < 0.25) tips.push('Gewicht sinkt kaum – Kaloriendefizit leicht erhöhen oder mehr Alltagsbewegung.');
-      if (p > 1) tips.push('Du nimmst sehr schnell ab – Defizit verkleinern, damit die Muskeln bleiben.');
+      if (p < 0.25) { tips.push('Gewicht sinkt kaum – etwa 200 kcal pro Tag weniger essen oder mehr Alltagsbewegung (Schritte).'); weightFocus = 'Abnehmen anschieben: ca. 200 kcal pro Tag weniger oder mehr Alltagsbewegung.'; }
+      if (p > 1) { tips.push('Du nimmst sehr schnell ab – etwa 200–300 kcal pro Tag mehr essen, damit die Muskeln bleiben (Protein 1,6–2,2 g/kg).'); weightFocus = 'Langsamer abnehmen: ca. 200–300 kcal pro Tag mehr, Krafttraining und Protein halten die Muskeln.'; }
     }
   } else if (bw.length >= 2) {
     const now = bw[bw.length - 1]; const old = bw.filter((x) => daysBetween(x.date, now.date) >= 25).pop();
@@ -1916,8 +1980,8 @@ export function ruleReview(data, date = todayISO()) {
         // (Iraki et al. 2019) – darunter fehlt Energie, darüber kommt vor allem Fett dazu
         const [lo, hi] = levelOf(data.profile).factor >= 1.13 ? [0.5, 1] : [1, 2];
         add(ch < lo || ch > hi ? 'info' : 'good', `Gewicht in 4 Wochen ${ch >= 0 ? '+' : ''}${fmt1(ch)} % (Ziel für Muskelaufbau +${fmt1(lo)} bis +${fmt1(hi)} %).`);
-        if (ch < lo) tips.push('Gewicht steigt kaum – etwa 150–200 kcal pro Tag mehr essen (Protein 1,6–2,2 g/kg).');
-        if (ch > hi) tips.push('Gewicht steigt schneller als nötig – etwa 150–200 kcal pro Tag weniger, damit vor allem Muskeln dazukommen.');
+        if (ch < lo) { tips.push('Gewicht steigt kaum – etwa 150–200 kcal pro Tag mehr essen (Protein 1,6–2,2 g/kg).'); weightFocus = 'Etwas mehr essen (ca. +150–200 kcal pro Tag) – das Gewicht soll langsam steigen.'; }
+        if (ch > hi) { tips.push('Gewicht steigt schneller als nötig – etwa 150–200 kcal pro Tag weniger, damit vor allem Muskeln dazukommen.'); weightFocus = 'Etwas weniger essen (ca. −150–200 kcal pro Tag) – langsamer zunehmen.'; }
       } else if (goal.id === 'strength') {
         if (ch < -0.5) tips.push(`Gewicht in 4 Wochen ${fmt1(ch)} % – für Kraftaufbau etwas mehr essen (leichter Überschuss, Protein 1,6–2,2 g/kg).`);
         if (ch > 2) tips.push(`Gewicht in 4 Wochen +${fmt1(ch)} % – Überschuss eher zu groß, langsamer zunehmen.`);
@@ -1931,16 +1995,28 @@ export function ruleReview(data, date = todayISO()) {
   if (sf.length) add('info', `Zerrung: ${sf.map((f) => `${MUSCLE_NAME[f.muscle]} (${f.phase === 3 ? 'ab Woche 3, wieder normal' : `Woche ${f.phase}`})`).join(', ')}.`);
 
   // Fokus & Zusammenfassung
-  const focus = deloadNow ? 'Erholen: Deload-Woche mit weniger Sätzen und −10 % Gewicht.'
+  const focus = taper ? (dtr <= 3 ? 'Wettkampfwoche: locker bleiben und erholt an den Start.' : 'Tapering: frisch an den Start – weniger Umfang, Qualität halten.')
+    : postRace ? 'Regenerieren nach dem Wettkampf – locker bewegen, dann neues Ziel setzen.'
+    : deloadNow ? 'Erholen: Deload-Woche mit weniger Sätzen und −10 % Gewicht.'
+    : fatigue && recentDeload ? 'Erholung zuerst: 2 Wochen weniger Sätze, Schlaf und Essen prüfen.'
+    : fatigue && week === 4 && !deload ? 'Durchhalten bis zum Deload – nächste Woche bewusst leichter.'
     : stale.length ? `Als Nächstes ${staleRegion}: ${stale.map((m) => MUSCLES[m]).join(', ')} hatten über 10 Tage keinen Satz.`
+    : pause && !deload ? 'Nach der Pause: wieder ins gewohnte Training finden, Gewichte normal steigern.'
+    : lowAttendance && goal.volumeFocus && !deload ? `Kraft-Einheiten einhalten: ${plannedStrength} pro Woche – nachgetragene Trainings ersetzen sie nicht.`
     : !regular ? `Regelmäßig trainieren: ${planned} Einheiten pro Woche.`
       : volumeAdjust.some((v) => v.delta > 0) ? `Mehr Sätze für ${volumeAdjust.filter((v) => v.delta > 0).map((v) => MUSCLES[v.muscle]).join(', ')}.`
         : deload ? 'Deload-Woche: erholen, Technik sauber halten.'
-          : cardioMissing ? 'Zwei Ausdauerreize einplanen: 1× Intervalle, 1× 30–40 min Zone 2.'
-          : 'Weiter so – Gewichte und Wiederholungen langsam steigern.';
+          : weightFocus || (cardioMissing ? 'Zwei Ausdauerreize einplanen: 1× Intervalle, 1× 30–40 min Zone 2.'
+            : ['endurance', 'marathon'].includes(goal.id) ? 'Weiter so – überwiegend locker laufen, eine Qualitätseinheit pro Woche, Kraft erhalten.'
+              : goal.id === 'hyrox' ? 'Weiter so – Läufe und Stationen im Wechsel, Kraft erhalten.'
+                : goal.id === 'sport' ? (goal.season === 'saison' ? 'Frisch für die Spiele bleiben – Kraft und Schnelligkeit erhalten.' : 'Weiter so – Kraft und Schnelligkeit für die Saison aufbauen.')
+                  : 'Weiter so – Gewichte und Wiederholungen langsam steigern.');
   const warns = findings.filter((f) => f.kind === 'warn').length;
-  const summary = deloadNow ? 'Deine Werte zeigen Ermüdung – Zeit für eine Erholungswoche.'
-    : !regular ? 'Zuletzt waren es weniger Einheiten als geplant – Regelmäßigkeit bringt jetzt am meisten.'
+  const summary = taper ? 'Wettkampf in Sicht – jetzt zählt Frische mehr als zusätzliches Training.'
+    : postRace ? 'Wettkampf geschafft – jetzt erst einmal erholen.'
+    : deloadNow ? 'Deine Werte zeigen Ermüdung – Zeit für eine Erholungswoche.'
+    : fatigue && (recentDeload || week === 4) && !deload ? 'Deine Werte zeigen Ermüdung – Erholung hat jetzt Vorrang.'
+    : !regular && !pause ? 'Zuletzt waren es weniger Einheiten als geplant – Regelmäßigkeit bringt jetzt am meisten.'
       : warns ? `Insgesamt solide, mit ${warns === 1 ? 'einem Punkt' : `${warns} Punkten`} zum Nachjustieren.`
         : 'Starke Woche – alles im Zielbereich.';
   if (!tips.length) tips.push('7–9 h Schlaf und genug Protein (1,6–2,2 g/kg) unterstützen den Fortschritt am meisten.');

@@ -1760,11 +1760,27 @@ export function ruleReview(data, date = todayISO()) {
   const vol1 = weeklyVolume(data, 7, date); const vol2 = weeklyVolume(data, 7, plusDays(date, -7));
   const vt = volumeTargets(data);
   const timed = sess14.filter((s) => !s.logged && s.estMin && !['RUN', 'REG', 'HYX', 'PRIME'].includes(s.template)).slice(-4);
+  // Trainingspause (≥ 7 Tage ohne Einheit oder nachgetragenes Training), die ins 14-Tage-Fenster reicht: Der
+  // Mittelwert würde das Volumen sonst halbieren. Bewertet wird nur die Zeit nach der Pause (ab einer vollen
+  // Woche), und es gibt keine Satz-Erhöhung – nach einer Pause erst wieder ins gewohnte Volumen finden.
+  const trainAges = new Set([...data.sessions.map((s) => s.date), ...(data.activities || []).map((a) => a.date)].map(age).filter((a) => a >= 0 && a < 28));
+  let pause = null; let run = 0;
+  for (let a = 27; a >= 0; a--) {
+    if (!trainAges.has(a)) { run += 1; continue; }
+    if (run >= 7 && a + 1 <= 13) pause = { from: a + run, to: a + 1, after: a + 1 };
+    run = 0;
+  }
+  if (run >= 7) pause = { from: run - 1, to: 0, after: 0 }; // Pause dauert noch an
+  const dm = (n) => { const iso = plusDays(date, -n); return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`; };
+  const pauseText = pause ? `Trainingspause ${dm(pause.from)}–${dm(pause.to)}` : '';
   const full = timed.length >= 2 && timed.reduce((a, s) => a + s.estMin, 0) / timed.length >= data.profile.duration - 3;
-  if (goal.volumeFocus && sess14.length >= 2) {
+  if (goal.volumeFocus && sess14.length >= 2 && pause && pause.after < 7) {
+    add('info', `${pauseText}: Das Wochenvolumen wird erst wieder bewertet, wenn seit der Pause eine volle Woche trainiert ist – bis dahin keine Satz-Erhöhung.`);
+  } else if (goal.volumeFocus && sess14.length >= 2) {
+    if (pause) add('info', `${pauseText}: Volumen nur aus den letzten 7 Tagen bewertet, noch keine Satz-Erhöhung.`);
     const low = []; const high = [];
     ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess', 'bizeps', 'trizeps'].forEach((m) => {
-      const v = vol[m] / 2;
+      const v = pause ? vol1[m] : vol[m] / 2;
       const { min, max, freq } = vt[m];
       // in beiden Wochen trainiert, aber jeweils unter Ziel (ein ganz ausgelassener Muskel braucht Einheiten, nicht mehr Sätze)
       if (v < min - 1) low.push({ m, v, min, max, freq, twoWeeks: vol1[m] > 0 && vol2[m] > 0 && vol1[m] < min && vol2[m] < min });
@@ -1772,7 +1788,7 @@ export function ruleReview(data, date = todayISO()) {
     });
     // Bei ausgefallenen Einheiten keine Erhöhung: fehlende Muskeln werden vorgezogen (s. u.), mehr Sätze für
     // schon trainierte Muskeln verlängern nur die Einheiten (Frequenz zweitrangig: Schoenfeld et al. 2019)
-    const wanted = deload || lowAttendance ? [] : low.filter((x) => planRegular || (feedbackOk && x.twoWeeks));
+    const wanted = deload || lowAttendance || pause ? [] : low.filter((x) => planRegular || (feedbackOk && x.twoWeeks));
     const freed = new Set(high.map((x) => muscleRegion(x.m)));
     const raise = wanted.filter((x) => !full || freed.has(muscleRegion(x.m)));
     const noTime = wanted.filter((x) => !raise.includes(x));
@@ -1817,10 +1833,10 @@ export function ruleReview(data, date = todayISO()) {
     const prev = ser.slice(-5, -2).map((x) => x.e1rm);
     const ch = pct(last, Math.max(...prev));
     // „Gesunken“ nur gegen den Median der 3 Einheiten davor – ein einzelner Bestwert (Tagesform,
-    // Übungsreihenfolge, Satzzahl) löst sonst Fehlalarme aus
+    // Übungsreihenfolge, Satzzahl) löst sonst Fehlalarme aus; mit weniger als 3 Vergleichseinheiten gar nicht
     const chMed = pct(last, median(prev));
     if (ch >= 2) up.push(`${ex.name} +${fmt1(ch)} %`);
-    else if (chMed <= -5) down.push(`${ex.name} ${fmt1(chMed)} %`);
+    else if (prev.length >= 3 && chMed <= -5) down.push(`${ex.name} ${fmt1(chMed)} %`);
     else if (isStagnating(data, ex.id)) flat.push(ex.name);
   });
   if (up.length) add('good', `Kraft steigt: ${up.slice(0, 4).join(', ')}.`);

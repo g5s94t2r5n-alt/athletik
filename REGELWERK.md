@@ -269,6 +269,9 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
     oder Muskelbeschwerden), gibt es die Erhöhung auch bei unregelmäßigem Training – dann mehr Sätze
     pro Einheit. Unter 5 Sätzen/Woche mit passenden Rückmeldungen +4 statt +2 (Dosis-Wirkung,
     Schoenfeld et al. 2017). In einer Deload-Woche oder wenn der Check einen Deload auslöst: keine Erhöhung.
+  - Trainingspause: Liegen ≥ 7 Tage ohne Einheit oder nachgetragenes Training im 14-Tage-Fenster, zählt der
+    Mittelwert nicht. Ist seit der Pause noch keine volle Woche vergangen, wird das Volumen gar nicht bewertet,
+    sonst nur aus den letzten 7 Tagen. Keine Satz-Erhöhung, bis die Pause aus dem Fenster ist.
   - Ausgefallene Einheiten: Weniger als 2/3 der geplanten Kraft-Einheiten in 7 Tagen → keine zusätzlichen
     Sätze (das Defizit kommt von den fehlenden Einheiten; mehr Sätze verlängern nur die übrigen). Große
     Muskelgruppen, die seit ≥ 10 Tagen keinen Satz hatten, werden als Befund und Fokus genannt, und die
@@ -279,7 +282,7 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
     geschätztes 1RM und lösen keinen „Leistung gesunken“-Befund aus (Epley gilt nur für belastete Sätze
     mit wenigen Wdh.). Gilt auch für die Trends, die Claude bekommt.
   - „Leistung gesunken“: bestes geschätztes 1RM der letzten 2 Einheiten liegt ≥ 5 % unter dem Median
-    der 3 Einheiten davor. Der Median statt des Bestwerts verhindert Fehlalarme durch einen einzelnen
+    der 3 Einheiten davor (nur wenn es diese 3 Vergleichseinheiten gibt). Der Median statt des Bestwerts verhindert Fehlalarme durch einen einzelnen
     starken Tag (Tagesform, Übungsreihenfolge, Satzzahl).
   - Ermüdung: Leistung bei ≥ 2 Übungen um ≥ 5 % gesunken oder mehrfach viele Sätze unter dem
     Wdh.-Ziel → 6 Tage Deload.

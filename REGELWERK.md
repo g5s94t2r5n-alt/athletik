@@ -299,7 +299,7 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
   2. Neue Übung → Hochrechnung aus deinen bisherigen Leistungen: persönlicher Kraftfaktor (Median der letzten 1RM-Schätzungen im Verhältnis zu Referenzwerten, bevorzugt gleiche Körperregion) × Referenzwert der neuen Übung.
   3. Noch keine Daten → Referenzwert × Körpergewicht × Kraftniveau (Einsteiger 0,6 / Grundlagen 0,8 / Fortgeschritten 1,0 / Stark 1,13 / Sehr stark 1,27 / Elite 1,4 – entspricht einer Kniebeuge von ca. 0,9 / 1,2 / 1,5 / 1,7 / 1,9 / 2,1 × Körpergewicht bei Männern, Frauen ca. 30 % weniger) × Geschlecht. Ist das Körperfett bekannt, zählt statt des Körpergewichts die fettfreie Masse (Referenz ≈ 15 % Körperfett, Faktor 0,8–1,1).
   Aus dem geschätzten 1RM wird das Arbeitsgewicht für die Mitte des Wdh.-Bereichs plus Wdh. in Reserve berechnet (Epley): Muskel-/Kraft-/Fitness-Ziele 2, Ausdauer-/Marathon-/HYROX-Ziele 3 Wdh. Reserve. Kraftaufbau nutzt 3–6 Wdh. → höhere Gewichte. Deload −10 %.
-  In der Einheit steht dazu nur kurz „Richtwert aus deinen bisherigen Leistungen“ (bzw. „aus deinem Profil“) und „erste Sätze mit 2 Wdh. Reserve testen und anpassen“, das Gewicht selbst steht oben bei der Übung.
+  In der Einheit steht dazu nur „Neu – Gewicht geschätzt, im 1. Satz prüfen“, das Gewicht selbst steht oben bei der Übung.
   4. Medizinball-Würfe → Ballgewicht ≈ 4–6 % des Körpergewichts (Slam 10 %) × Kraftfaktor, 2–12 kg. Der Ball soll so leicht sein, dass jeder Wurf maximal schnell bleibt. Ein schwererer Ball zählt nicht als Rekord.
 - **Eintragen:** Ein Satz zählt, sobald Wdh. (und bei Hantelübungen das Gewicht) eingetragen sind – Abhaken ist optional.
 - **Stagnation:** Bleibt das geschätzte 1RM über 3 Einheiten derselben Übung
@@ -456,6 +456,8 @@ Der Wochen-Check (Regel-Logik und optional Claude) bewertet die Werte und Trends
 - **Aufwärmsatz:** Bei Langhantel-Hauptübungen ab 40 kg steht über den Sätzen ein Aufwärmsatz: 1 × 5 mit etwa 60 % des Arbeitsgewichts (auf 2,5 kg gerundet, mindestens die 20-kg-Stange). Er zählt nicht als Trainingssatz.
 - **Eigene Notiz je Übung:** Unter „Technik“ lässt sich eine Notiz speichern (z. B. Sitzhöhe, Griff). Sie steht danach bei jeder Einheit mit dieser Übung über den Sätzen und ist im Backup enthalten.
 - **Wochenleiste:** „Heute“ zeigt Mo–So mit farbigen Punkten (Unterkörper, Oberkörper, Ganzkörper, Laufen, Nachgetragenes – Farben wie im Verlauf), wie viele Einheiten der Woche geschafft sind und welche aus dem Wochenplan noch fehlen, beginnend mit der Empfehlung für heute.
+
+- **Wenig Text in der Einheit:** Bei gleichem Gewicht steht kein Hinweis. Steigt oder sinkt das Gewicht, steht die Änderung als kleines Feld neben dem Richtwert (z. B. „+2,5 kg“, „−5 %“, im Deload „−10 %“). Das Tempo steht einmal über den Kraftübungen statt bei jeder Übung; nur ein abweichendes Tempo steht bei der Übung selbst. Allgemeine Tipps und schon auf „Heute“ gezeigte Anpassungen („Berücksichtigt“) werden in der Einheit nicht wiederholt.
 
 ## 8. Datensicherung
 

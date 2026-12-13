@@ -639,17 +639,17 @@ export function target(data, ex, lo, hi, deload) {
     if (ex.cat === 'power') {
       if (est && ex.load === 'kg') {
         const w = isMedball(ex) ? Math.min(12, Math.max(2, roundTo(est.w * dl, step || 1))) : roundTo(est.w * dl, step || 1);
-        return { w, note: `Richtwert ${est.basis} – ${isMedball(ex) ? 'Ball so wählen, dass jeder Wurf maximal schnell bleibt.' : 'explosiv, jede Wdh. maximal schnell.'}` };
+        return { w, note: isMedball(ex) ? 'Ball so schwer, dass jeder Wurf schnell bleibt.' : '' };
       }
-      return { w: ex.load === 'bw' ? 0 : null, note: 'Explosiv, jede Wdh. maximal schnell.' };
+      return { w: ex.load === 'bw' ? 0 : null, note: '' };
     }
-    if (!est) return { w: ex.load === 'bw' ? 0 : null, note: ex.load === 'bw' ? 'Ohne Zusatzgewicht starten.' : `Startgewicht wählen: Satzende mit ${goalRir(data)} Wdh. in Reserve.` };
+    if (!est) return { w: ex.load === 'bw' ? 0 : null, note: ex.load === 'bw' ? '' : `Neu – Startgewicht mit ${goalRir(data)} Wdh. Reserve wählen.` };
     if (ex.load === 'bw') {
       const add = roundTo(Math.max(0, est.w * dl), step || 2.5);
-      return { w: add, note: add > 0 ? `Richtwert ${est.basis} – erste Sätze mit ${goalRir(data)} Wdh. Reserve testen und anpassen.` : `Ohne Zusatzgewicht${est.w < -10 ? ', bei Bedarf mit Band-Unterstützung' : ''} – erste Sätze mit ${goalRir(data)} Wdh. Reserve testen und anpassen.` };
+      return { w: add, note: add > 0 ? 'Neu – Gewicht geschätzt, im 1. Satz prüfen.' : est.w < -10 ? 'Bei Bedarf mit Band-Unterstützung.' : '' };
     }
     const w = Math.max(step || 1, roundTo(est.w * dl, step || 1));
-    return { w, note: `Richtwert ${est.basis} – erste Sätze mit ${goalRir(data)} Wdh. Reserve testen und anpassen.` };
+    return { w, note: 'Neu – Gewicht geschätzt, im 1. Satz prüfen.' };
   }
   // Nach einem Deload vom letzten normalen Satz aus weitersteigern (nicht vom −10-%-Deload-Gewicht)
   const ref = deload ? hist : hist.filter((h) => !h.deload);
@@ -660,25 +660,23 @@ export function target(data, ex, lo, hi, deload) {
   const sameRange = last.lo === lo && last.hi === hi;
   let w = topW;
   let note = '';
+  let delta = '';
   if (ex.cat === 'power') {
-    note = 'Explosiv, jede Wdh. maximal schnell.';
+    // Schnellkraft: kein Hinweis, Gewicht bleibt
   } else if (!sameRange && ex.load === 'kg') {
     const best = bestE1rm(data, ex, last);
     w = best / (1 + (Math.round((lo + hi) / 2) + goalRir(data)) / 30);
-    note = `Neuer Wdh.-Bereich – Gewicht aus deiner Bestleistung (${Math.round(best)} kg 1RM) umgerechnet.`;
+    note = 'Neuer Wdh.-Bereich – Gewicht umgerechnet.';
   } else if (top.every((s) => s.r >= hi)) {
-    if (step) { w = topW + step; note = `+${String(step).replace('.', ',')} kg – letztes Mal überall ${hi}+ Wdh.`; }
-    else note = `Oberes Ziel erreicht – langsameres Tempo oder schwerere Variante.`;
+    if (step) { w = topW + step; delta = `+${String(step).replace('.', ',')} kg`; }
+    else note = 'Ziel erreicht – schwerere Variante wählen.';
   } else if (top.some((s) => s.r < lo)) {
     const prev = histR[1];
     const prevMiss = prev && prev.lo === lo && prev.hi === hi && prev.sets.some((s) => s.r < lo);
-    if (prevMiss && step) { w = topW * 0.95; note = '−5 %: zweimal unter dem Wdh.-Ziel.'; }
-    else note = 'Gleiches Gewicht – Wdh. aufbauen.';
-  } else {
-    note = `Gleiches Gewicht – Ziel: mehr Wdh. (bis ${hi}).`;
+    if (prevMiss && step) { w = topW * 0.95; delta = '−5 %'; }
   }
-  if (deload && ex.cat === 'strength') { w = w * 0.9; note = 'Deload: −10 % Gewicht, weniger Sätze.'; }
-  return { w: roundTo(w, step || (ex.load === 'kg' ? 1 : 0)), note };
+  if (deload && ex.cat === 'strength') { w = w * 0.9; note = ''; delta = '−10 %'; }
+  return { w: roundTo(w, step || (ex.load === 'kg' ? 1 : 0)), note, delta };
 }
 
 export function weeklyVolume(data, days = 7, endDate = todayISO()) {
@@ -972,6 +970,7 @@ export function makeItem(data, ex, nSets, opts = {}) {
     lo, hi, rest,
     main: !!opts.main,
     note: [opts.note, t.note].filter(Boolean).join(' '),
+    ...(t.delta ? { delta: t.delta } : {}),
     presc: ex.presc || '',
     done: false,
     ...(tempo ? { tempo } : {}),
@@ -1100,7 +1099,7 @@ function capDumbbell(data, ex, item, equip) {
   item.sets.forEach((st) => { st.tw = cap; if (st.w === '' || Number(st.w) > cap) st.w = cap; });
   const lo = Math.max(item.hi, Math.min(15, item.lo + 6)); const hi = Math.min(30, Math.max(lo + 5, item.hi + 8));
   item.lo = lo; item.hi = hi;
-  item.note = `Schwerste Hantel ${String(cap).replace('.', ',')} kg – dafür ${lo}–${hi} Wdh. und langsam ablassen, bis kurz vor dem Muskelversagen.`;
+  item.note = `Schwerste Hantel ${String(cap).replace('.', ',')} kg – mehr Wdh., langsam ablassen.`;
 }
 
 // ---------- Befinden heute (Selbsteinschätzung) ----------
@@ -1288,13 +1287,13 @@ export function applyMuscleCare(data, session, equip) {
       it.reduced = true;
       let cut = false;
       it.sets.forEach((x) => { const w = Number(x.tw); if (w > 0) { const v = roundTo(w * 0.7, ex.inc || 1); x.tw = v; x.w = v; cut = true; } });
-      it.note = `Nach Zerrung: ${cut ? '−30 % Gewicht' : 'ruhig und kontrolliert, notfalls weniger Wdh.'} – Schmerz bis 4/10 ist okay.`;
+      it.note = `Nach Zerrung: ${cut ? '−30 % Gewicht' : 'ruhig und kontrolliert'}, Schmerz bis 4/10 okay.`;
     }));
     // Woche 1–2: sanfte Halteübung für den Muskel, direkt nach dem Aufwärmen
     const inSession = new Set(session.blocks.flatMap((b) => b.items.map((i) => i.exId)));
     const holds = [...new Set(strains.map((f) => STRAIN_HOLD[f.muscle]))].filter((id) => EX[id] && available(EX[id], equip) && !inSession.has(id));
     if (holds.length) {
-      const items = holds.map((id) => { const it = makeItem(data, EX[id], 3, { rest: 45 }); it.prio = 1; it.note = 'Nur so fest, dass es höchstens leicht zieht (bis 4/10).'; return it; });
+      const items = holds.map((id) => { const it = makeItem(data, EX[id], 3, { rest: 45 }); it.prio = 1; it.note = 'Nur leicht ziehen lassen (bis 4/10).'; return it; });
       const at = session.blocks.findIndex((b) => b.type !== 'warmup');
       const names = strains.map((f) => `${MUSCLE_NAME[f.muscle]} · Woche\u00a0${f.phase}`).join(', ');
       session.blocks.splice(at < 0 ? session.blocks.length : at, 0, { type: 'stability', strain: true, title: names, items });
@@ -1546,7 +1545,7 @@ export function buildRunSession(data, { equip, runType }) {
   return applyMuscleCare(data, addRegionWork(data, {
     id: uid(), date: todayISO(), template: 'RUN', title: `Laufeinheit – ${ex.name}`, week, deload,
     source: 'regel', equipment: [...equip], status: 'active', startedAt: Date.now(),
-    note: [taper ? `Tapering: noch ${dtr} Tage bis zum Wettkampf – Umfang runter, Frische zählt.` : '', hardPick ? `Achtung: ${leg}` : '', 'Draußen oder auf dem Laufband. Trag danach Dauer und Strecke ein.'].filter(Boolean).join(' '), blocks,
+    note: [taper ? `Tapering: noch ${dtr} Tage bis zum Wettkampf – weniger Umfang.` : '', hardPick ? `Achtung: ${leg}` : ''].filter(Boolean).join(' '), blocks,
   }, equip, { full: false }), equip);
 }
 // Je Station das Original, sonst ein Ersatz mit gleichem Bewegungsmuster (Home-Gym, unterwegs)
@@ -1576,8 +1575,7 @@ export function buildHyroxSession(data, { equip }) {
     source: 'regel', equipment: [...equip], status: 'active', startedAt: Date.now(),
     note: [
       `Ablauf: ${stations.map((id, i) => `1 km Lauf → ${EX[id].name}`).join(' → ')}.`,
-      'Stationen abhaken, am Ende Gesamtzeit und Strecke der Läufe eintragen.',
-      dtr !== null && dtr <= 14 ? `Noch ${dtr} Tage bis zum Wettkampf – Tempo kontrolliert, nicht ausbelasten.` : '',
+      dtr !== null && dtr <= 14 ? `Noch ${dtr} Tage bis zum Wettkampf – nicht ausbelasten.` : '',
     ].filter(Boolean).join(' '),
     blocks,
   }, equip, { full: false });
@@ -1762,20 +1760,15 @@ export function buildSession(data, { templateId, equip, runType }) {
 
   // Regenerationstag (keine Kraftübungen): Hinweise zu Finisher/Sprüngen und Saisonphase passen nicht
   const plain = !tpl.slots.length;
-  const actNotes = plain ? [] : tpl.condMain ? actAdj.notes.map((n) => n.replace('Kein Ausdauer-Finisher', 'Ohne Sprint-Ausdauer-Block')) : actAdj.notes;
   const session = {
     id: uid(), date: todayISO(), template: templateId, title: tpl.name, week, deload,
     source: 'regel', equipment: [...equip], status: 'active', startedAt: Date.now(),
     note: [
-      taper ? `Tapering: noch ${dtr} Tage bis zum Wettkampf – weniger Volumen, Frische zählt.` : '',
-      matchDay && templateId === 'REG' ? 'Spieltag: nur Mobilität, kein Ausdauerteil – die Energie gehört dem Spiel.' : '',
-      tpl.light ? 'Aktivierung: kurz und explosiv mit vollen Pausen – du sollst dich danach frischer fühlen als vorher. Kein Muskelkater, nichts bis zur Ermüdung.' : '',
-      deload && !tpl.light && !plain ? 'Deload-Woche: weniger Sätze, −10 % Gewicht. Erholung ist Teil des Fortschritts.' : '',
-      tpl.light || plain ? '' : goal.sessionNote != null ? goal.sessionNote : goal.reps === 'strength' ? 'Kraftaufbau: Grundübungen schwer, lange Pausen, saubere Technik.' : '',
+      taper ? `Tapering: noch ${dtr} Tage bis zum Wettkampf – weniger Volumen.` : '',
+      matchDay && templateId === 'REG' ? 'Spieltag: nur Mobilität.' : '',
+      tpl.light ? 'Aktivierung: kurz und explosiv, volle Pausen, nichts bis zur Ermüdung.' : '',
+      deload && !tpl.light && !plain ? 'Deload-Woche: weniger Sätze, −10 % Gewicht.' : '',
       mi && mi.toMatch != null && mi.toMatch >= 2 && !matchDay ? `Nächstes Spiel in ${mi.toMatch} Tagen.` : '',
-      ...actNotes,
-      ...fb.notes,
-      ...(plain ? [] : ca.notes),
     ].filter(Boolean).join(' '),
     blocks,
   };
@@ -1790,13 +1783,6 @@ export function buildSession(data, { templateId, equip, runType }) {
   fitDuration(session, data.profile.duration, equip, !!tpl.condMain || tpl.cond === 'zone2', goal.reps !== 'strength' && !tpl.light, keepShort);
   // Dehnungen erst jetzt endgültig wählen – passend zu den Übungen, die nach dem Kürzen übrig sind
   refreshStretches(data, session, equip);
-  const isoItems = strength.filter((it) => ISOLATION.includes(EX[it.exId].slot) && !it.ss);
-  if (isoItems.length >= 3) {
-    // Beispiel-Paar aus den tatsächlich geplanten Isolationsübungen
-    const has = (sl) => isoItems.some((it) => EX[it.exId].slot === sl);
-    const pair = has('biceps') && has('triceps') ? 'Bizeps + Trizeps' : has('knee_flexion') && has('calf') ? 'Beinbeuger + Waden' : `${EX[isoItems[0].exId].name} + ${EX[isoItems[1].exId].name}`;
-    session.note = [session.note, `Tipp: Isolationsübungen paarweise als Supersatz (z. B. ${pair}) – spart Zeit ohne Nachteil für den Muskelaufbau.`].filter(Boolean).join(' ');
-  }
   return session;
 }
 

@@ -450,3 +450,7 @@ body.kb .tabs, body.kb .cta-bar { display: none; }
 .wd.future .wd-dot { opacity: 0.55; }
 .wd-dot b { display: block; width: 9px; height: 9px; border-radius: 50%; }
 .wd-txt { margin: 8px 0 0; font-size: 13px; color: var(--text-2); text-align: center; }
+/* Gewichtsänderung als Chip, Tempo einmal pro Block */
+.mc.up { color: var(--mint); }
+.mc.down { color: var(--peach); }
+.block-tempo { margin: -2px 0 10px; }

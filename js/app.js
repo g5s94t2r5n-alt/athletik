@@ -98,9 +98,12 @@ function weekStrip(rec) {
   const rot = rotationFor(data);
   const start = Math.max(0, rot.findIndex((k) => groupOf(k) === groupOf(rec.id)));
   const next = Array.from({ length: Math.min(left, rot.length) }, (_, i) => shortTpl(rot[(start + i) % rot.length]));
-  const txt = left ? `${done} von ${data.profile.days} Einheiten · noch: ${[...new Set(next)].map((n) => `${next.filter((x) => x === n).length > 1 ? `${next.filter((x) => x === n).length}× ` : ''}${n}`).join(', ')}` : `Wochenziel erreicht: ${done} von ${data.profile.days} Einheiten ✓`;
-  return `<section class="week-strip" aria-label="Diese Woche"><div class="wd-row">${cells}</div><p class="wd-txt">${esc(txt)}${acts.length ? ` · +${acts.length} nachgetragen` : ''}</p></section>`;
+  const txt = left ? `${done} von ${data.profile.days} · noch: ${[...new Set(next)].map((n) => `${next.filter((x) => x === n).length > 1 ? `${next.filter((x) => x === n).length}× ` : ''}${n}`).join(', ')}` : 'Wochenziel erreicht ✓';
+  return `<section class="week-strip" aria-label="Diese Woche"><div class="wd-row">${cells}</div><p class="wd-txt">${esc(txt)}</p></section>`;
 }
+
+// Nur der erste Satz einer Begründung (Abkürzungen wie „ca. 30“ trennen nicht)
+const firstSentence = (t) => String(t || '').split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ])/)[0];
 
 function renderToday() {
   const b = blockInfo(data);
@@ -130,13 +133,13 @@ function renderToday() {
   })()}</p>
   ${weekStrip(rec)}
   ${!data.profile.setup ? `<button class="banner" data-action="setup">Profil & Home-Gym einrichten →</button>` : ''}
-  ${reviewDue ? `<button class="banner" data-action="goto" data-to="coach">Wochen-Check fällig – Plan für die nächste Woche anpassen →</button>` : ''}
+  ${reviewDue ? `<button class="banner" data-action="goto" data-to="coach">Wochen-Check fällig →</button>` : ''}
 
   <section class="card hero">
     <div class="hero-kicker">${todayTpl === rec.id ? '★ Empfehlung für heute' : 'Deine Wahl für heute'}</div>
     <h2 class="hero-title">${esc(shortTpl(todayTpl))}</h2>
     ${TEMPLATES[todayTpl].name.includes(' – ') ? `<p class="hero-sub">${esc(TEMPLATES[todayTpl].name.split(' – ').slice(1).join(' – '))}</p>` : ''}
-    <p class="hero-why">${todayTpl === rec.id ? esc(rec.why) : `Empfohlen wäre <button class="link" data-action="tpl" data-tpl="${rec.id}">${esc(shortTpl(rec.id))}</button>: ${esc(rec.why)}`}</p>
+    <p class="hero-why">${todayTpl === rec.id ? esc(firstSentence(rec.why)) : `Empfohlen wäre <button class="link" data-action="tpl" data-tpl="${rec.id}">${esc(shortTpl(rec.id))}</button>: ${esc(firstSentence(rec.why))}`}</p>
     ${data.coach && data.coach.focus ? `<p class="hero-focus"><b>Fokus der Woche</b> ${esc(data.coach.focus)}</p>` : ''}
     <div class="chips hero-chips">
       ${[...new Set(rot.map(groupOf))].map((g) => {
@@ -160,7 +163,7 @@ function renderToday() {
       ${rest.length ? `<details class="more" ${rest.includes(chosen) ? 'open' : ''}><summary>Weitere Läufe</summary><div class="chips">${rest.map(chip).join('')}</div></details>` : ''}
       <p class="rec"><span class="rec-star">★</span> ${chosen === auto.id ? `<strong>Vorschlag: ${esc(EX[auto.id].name)}.</strong> ${esc(auto.why)}` : `Vorschlag wäre <button class="link" data-action="runtype" data-id="auto">${esc(EX[auto.id].name)}</button>: ${esc(auto.why)}`}</p>
       <p class="muted small"><b>Ablauf:</b> ${esc(EX[chosen].presc)}</p>
-      <p class="muted small">Draußen oder auf dem Laufband: Aufwärmen, Laufen, Dehnen – ohne Kraftübungen.</p>`;
+`;
     })() : ''}
     <details class="more"><summary>Andere Einheit</summary>
       <div class="chips">${others.map((k) => `<button class="chip ${k === todayTpl ? 'on' : ''}" data-action="tpl" data-tpl="${k}">${esc(TEMPLATES[k].name)}</button>`).join('')}</div>
@@ -174,16 +177,16 @@ function renderToday() {
         ${LOCATIONS.map((l) => `<button class="chip small ${loc === l.id ? 'on' : ''}" data-action="loc" data-id="${l.id}">${esc(l.name)}</button>`).join('')}
       </div>
       ${loc === 'travel' ? `
-        <p class="muted small">Was ist verfügbar? Körpergewicht-Übungen gehen immer.</p>
+        <p class="muted small">Was ist verfügbar?</p>
         <div class="chips">
           ${EQUIPMENT.map((e) => `<button class="chip small ${(data.travelEquip || []).includes(e.id) ? 'on' : ''}" data-action="equip" data-id="${e.id}">${esc(e.name)}</button>`).join('')}
-        </div>` : `<p class="muted small">${locationSummary(loc)}</p>`}
+        </div>` : loc === 'gym' ? '' : `<p class="muted small">${locationSummary(loc)}</p>`}
     </div>`}
     <div class="opt">
       <div class="opt-label"><span>Wie fühlst du dich?</span><button class="chip small ${soreActive(data) ? 'on' : ''}" data-action="sore-toggle">${soreActive(data) ? 'Muskelkater ✓' : '+ Muskelkater'}</button></div>
       <div class="seg">${FEELS.map(([k, l]) => `<button class="${feelToday() === k ? 'on' : ''}" data-action="feel" data-v="${k}">${l}</button>`).join('')}</div>
-      ${feelToday() === 'normal' ? '' : `<p class="muted small">${feelToday() === 'tired' ? 'Müde oder schlecht geschlafen: 1 Satz weniger pro Übung, weniger Sprünge, kein Finisher, Lauf nur locker.' : '1 Satz mehr bei den Hauptübungen (nicht im Deload).'}</p>`}
-      ${soreActive(data) ? `<p class="muted small">${soreMuscles(data).length ? 'Bis morgen: 1 Satz weniger und ruhiges Ablassen für diese Muskeln, die Empfehlung ★ meidet sie.' : 'Wo hast du Muskelkater?'}</p>
+      ${feelToday() === 'normal' ? '' : `<p class="muted small">${feelToday() === 'tired' ? '1 Satz weniger, weniger Sprünge, kein Finisher.' : '1 Satz mehr bei den Hauptübungen.'}</p>`}
+      ${soreActive(data) ? `<p class="muted small">${soreMuscles(data).length ? 'Bis morgen weniger Last für diese Muskeln.' : 'Wo hast du Muskelkater?'}</p>
       <div class="chips">${Object.entries(MUSCLE_NAME).map(([k, l]) => `<button class="chip small ${soreMuscles(data).includes(k) ? 'on' : ''}" data-action="sore-muscle" data-id="${k}">${l}</button>`).join('')}</div>` : ''}
     </div>
     <div class="opt">
@@ -193,7 +196,7 @@ function renderToday() {
   </section>
 
   ${(() => { const pf = painFocus(data); return pf.length ? `<div class="card soft"><div class="label">Ausgleich bei Beschwerden</div>
-    <p>Jede Einheit enthält zusätzlich Stabilisations-, Mobilitäts- und Dehnübungen für ${pf.map((f) => `<b>${esc(PAIN_NAME[f.region])}</b> (${f.permanent ? 'dauerhaft, Profil' : `bis ${fmtDate(f.until)}`})`).join(', ')}. <button class="link" data-action="guide" data-sec="ausgleich">Erklärung &amp; Schmerz-Regel</button></p>
+    <p>Zusatzübungen für ${pf.map((f) => `<b>${esc(PAIN_NAME[f.region])}</b>${f.permanent ? '' : ` (bis ${fmtDate(f.until)})`}`).join(', ')}. <button class="link" data-action="guide" data-sec="ausgleich">Erklärung</button></p>
     ${pf.some((f) => !f.permanent) ? `<div class="chips">${pf.filter((f) => !f.permanent).map((f) => `<button class="chip small" data-action="pain-clear" data-region="${f.region}">${esc(PAIN_NAME[f.region])} wieder gut ✓</button>`).join('')}</div>` : ''}</div>` : ''; })()}
   ${(() => {
     const sf = strainFocus(data);
@@ -209,7 +212,6 @@ function renderToday() {
   <div class="cta-bar"><button class="btn primary" data-action="plan-rule" ${busy ? 'disabled' : ''}>Training erstellen<small>${todayTpl === 'RUN' ? esc(EX[runType === 'auto' ? autoRunType(data).id : runType]?.name || 'Laufeinheit') : `${esc(shortTpl(todayTpl))} · ${data.profile.duration} min`}</small></button></div>
   <div class="actions">
     <button class="btn" data-action="act-new">+ Anderes Training nachtragen</button>
-    <p class="muted small center">z. B. Krafttraining, HIIT, Joggen, Yoga, Padel – fließt in die Planung ein.</p>
   </div>
 
   ${backupDue() ? `<section class="card soft backup-hint"><div class="label">Backup</div>
@@ -260,7 +262,7 @@ function startPlan() {
 }
 
 // ---------- Aktive Einheit ----------
-const BLOCK_ICON = { warmup: 'Aufwärmen', power: 'Schnellkraft', stability: 'Ausgleich', strength: 'Kraft', conditioning: 'Ausdauer', run: 'Laufen', cooldown: 'Mobilität' };
+const BLOCK_ICON = { warmup: 'Aufwärmen', power: 'Schnellkraft', stability: 'Ausgleich', strength: 'Kraft', conditioning: 'Ausdauer', run: 'Laufen', cooldown: 'Cool-down' };
 const RUN_TYPES = ['run_easy', 'run_4x4', 'run_3030', 'run_tempo', 'run_fartlek', 'run_sprints', 'run_long', 'run_hills', 'run_1515', 'run_rsa', 'run_shuttle'];
 
 function pace(min, km) {
@@ -282,22 +284,30 @@ function runStats(s) {
   return { min, km };
 }
 
+const PLAIN_TITLES = new Set(['Aufwärmen & Mobilität', 'Aufwärmen', 'Lauf-Aufwärmen', 'Schnellkraft', 'Kraft & Muskelaufbau', 'Kraft & Prävention', 'Cool-down & Beweglichkeit', 'Laufen']);
+let sessionTempo = null;
+let tempoShown = false;
 function renderSession() {
   const s = data.active;
   const doneSets = countSets(s);
   const allSets = s.blocks.flatMap((b) => b.items).reduce((n, it) => n + it.sets.length, 0);
+  // Tempo steht einmal über den Übungen statt bei jeder einzelnen; abweichendes Tempo weiter bei der Übung
+  const tempos = s.blocks.flatMap((b) => b.items).map((it) => it.tempo).filter(Boolean);
+  sessionTempo = tempos.length >= 2 ? [...new Set(tempos)].sort((x, y) => tempos.filter((t) => t === y).length - tempos.filter((t) => t === x).length)[0] : null;
+  tempoShown = false;
   return `
   <header class="page-head">
     <div>
       <h1 class="h-session">${esc(s.title)}</h1>
-      <div class="muted small">${s.deload ? 'Deload · ' : `Woche ${s.week} · `}${s.source === 'claude' ? 'geplant von Claude' : s.source === 'repeat' ? 'Wiederholung' : 'Regel-Logik'} · ca. ${s.estMin || estimateMinutes(s)} min</div>
+      <div class="muted small">${s.deload ? 'Deload · ' : `Woche ${s.week} · `}${s.source === 'claude' ? 'von Claude · ' : s.source === 'repeat' ? 'Wiederholung · ' : ''}ca. ${s.estMin || estimateMinutes(s)} min</div>
     </div>
   </header>
   ${s.note ? `<div class="card soft"><p>${esc(s.note)}</p></div>` : ''}
   <div class="prog"><div class="progress-line"><div style="width:${allSets ? (doneSets / allSets) * 100 : 0}%"></div></div><span>${doneSets}/${allSets} Sätze</span></div>
   ${s.blocks.map((b, bi) => `
     <section class="block">
-      <h2 class="block-title"><span class="tag t-${b.type}">${b.strain ? 'Zerrung' : BLOCK_ICON[b.type] || ''}</span> ${esc(b.title)}${b.type === 'stability' ? ` <button class="link small" data-action="guide" data-sec="${b.strain ? 'muskel' : 'ausgleich'}">Erklärung</button>` : ''}</h2>
+      <h2 class="block-title"><span class="tag t-${b.type}">${b.strain ? 'Zerrung' : BLOCK_ICON[b.type] || ''}</span> ${PLAIN_TITLES.has(b.title) ? '' : esc(b.title.replace(/^Ausgleich: /, ''))}${b.type === 'stability' ? ` <button class="link small" data-action="guide" data-sec="${b.strain ? 'muskel' : 'ausgleich'}">Erklärung</button>` : ''}</h2>
+      ${(() => { if (!sessionTempo || tempoShown || !b.items.some((it) => it.tempo === sessionTempo)) return ''; tempoShown = true; return `<p class="tempo block-tempo"><b>Tempo</b> ${esc(tempoText(sessionTempo))}</p>`; })()}
       ${b.items.map((it, ii) => renderItem(it, bi, ii, b.type)).join('')}
     </section>`).join('')}
   <div class="actions">
@@ -335,11 +345,11 @@ function renderItem(it, bi, ii, type) {
       </div>
       <button class="icon-btn" data-action="video" data-ex="${ex.id}" aria-label="Video">${ICON_PLAY}</button>
     </div>
-    ${tracked ? `<div class="meta">${showW && Number(it.sets[0]?.tw) > 0 ? `<span class="mc rw">Richtwert ${ex.load === 'bw' ? '+' : ''}${fmtW(it.sets[0].tw)} kg</span>` : ''}<span class="mc">${it.sets.length} × ${it.lo}–${it.hi} ${ex.unit === 's' ? 's' : 'Wdh.'}</span><span class="mc">Pause ${it.rest < 120 ? `${it.rest} s` : `${num(it.rest / 60)} min`}</span></div>` : ''}
-    ${it.tempo ? `<p class="tempo" title="Tempo ${esc(it.tempo)}"><b>Tempo</b> ${esc(tempoText(it.tempo))}</p>` : ''}
-    ${(() => { const w = warmupSet(it); return w ? `<p class="warm-line"><b>Aufwärmen</b> 1 × 5 mit ${fmtW(w)} kg (zählt nicht mit)</p>` : ''; })()}
+    ${tracked ? `<div class="meta">${showW && Number(it.sets[0]?.tw) > 0 ? `<span class="mc rw">Richtwert ${ex.load === 'bw' ? '+' : ''}${fmtW(it.sets[0].tw)} kg</span>` : ''}${it.delta ? `<span class="mc ${it.delta.startsWith('+') ? 'up' : 'down'}">${esc(it.delta)}</span>` : ''}<span class="mc">${it.sets.length} × ${it.lo}–${it.hi} ${ex.unit === 's' ? 's' : 'Wdh.'}</span><span class="mc">Pause ${it.rest < 120 ? `${it.rest} s` : `${num(it.rest / 60)} min`}</span></div>` : ''}
+    ${it.tempo && it.tempo !== sessionTempo ? `<p class="tempo"><b>Tempo</b> ${esc(tempoText(it.tempo))}</p>` : ''}
+    ${(() => { const w = warmupSet(it); return w ? `<p class="warm-line"><b>Aufwärmen</b> ${fmtW(w)} kg × 5</p>` : ''; })()}
     ${data.exNotes && data.exNotes[ex.id] ? `<p class="ex-note my-note"><b>Notiz</b> ${esc(data.exNotes[ex.id])}</p>` : ''}
-    ${partner ? `<p class="ex-note ss-note">Im Wechsel mit <b>${esc(EX[partner.exId]?.name || '')}</b> (${esc(partner.ss)}): je 1 Satz, dann ${it.rest} s Pause. <button class="link" data-action="guide" data-sec="supersatz">Ablauf</button></p>` : ''}
+    ${partner ? `<p class="ex-note ss-note">Im Wechsel mit <b>${esc(EX[partner.exId]?.name || '')}</b> · <button class="link" data-action="guide" data-sec="supersatz">Ablauf</button></p>` : ''}
     ${it.note ? `<p class="ex-note">${esc(it.note)}</p>` : ''}
     ${hrPlan(ex.id) ? `<p class="hr-line"><b>Zielpuls</b> ${esc(hrSummary(data.profile, ex.id))}</p>` : ''}
     ${ex.iv ? `<button class="btn small iv-btn" data-action="iv-open" data-b="${bi}" data-i="${ii}">${ICON_CLOCK} Intervall-Uhr</button>` : ''}
@@ -368,7 +378,7 @@ function renderItem(it, bi, ii, type) {
     </div>
     <div class="cues-wrap" id="cues-${it.uid}" hidden>
       <ul class="cues">${ex.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
-      <label class="field note-field"><span>Eigene Notiz <span class="muted">– steht künftig immer bei dieser Übung</span></span>
+      <label class="field note-field"><span>Eigene Notiz</span>
         <input class="in wide" data-exnote="${ex.id}" maxlength="120" value="${esc((data.exNotes || {})[ex.id] || '')}" placeholder="z. B. Sitz Stufe 4, Griff eng"></label>
     </div>
   </article>`;

@@ -159,6 +159,8 @@ Präventionsübungen (Nordic Curls, Landung, Copenhagen, Außenrotation) bleiben
 
 Würde eine Einheit einen Muskel in den letzten 7 Tagen über das Maximum seines Zielbereichs heben (2× pro Woche: 16, 3×: 20 Sätze), fallen schon bei der Planung Sätze weg – zuerst bei Ergänzungsübungen, Hauptübungen behalten mindestens 2. So bleibt z. B. der Rücken bei 4–5 Tagen bei etwa 16–17 statt 18–22 Sätzen. Anpassungen aus dem Wochen-Check werden auf mehrere Übungen verteilt: mehr Sätze je 1 pro Übung (Hauptübung zuerst), weniger Sätze je 1 pro Übung (Ergänzungsübungen zuerst).
 
+**Keine Übung mit nur 1 Satz:** Bleibt nach diesen Kürzungen bei einer Übung nur 1 Satz übrig, geht dieser Satz an eine andere Übung für denselben Muskel (höchstens 5 Sätze), sonst fällt die Übung weg. Ein einzelner Satz lohnt Umbau und Einstellen kaum. Präventionsübungen sind ausgenommen.
+
 ### Supersätze bei wenig Zeit
 
 Passt die Einheit nicht in die gewählte Zeit und das Ziel ist kein Maximalkraft-Ziel, bildet die App **zuerst Gegenspieler-Supersätze**, bevor sie Übungen streicht:
@@ -448,6 +450,10 @@ Zum Gewicht können **Muskelmasse (kg)** und **Körperfett (%)** eingetragen wer
 | Körperfett niedrig (Männer < 10 %, Frauen < 18 %) beim Abnehmen | kein intensiver Finisher, nur noch langsam abnehmen |
 
 Der Wochen-Check (Regel-Logik und optional Claude) bewertet die Werte und Trends.
+
+## 8. Datensicherung
+
+Alle Daten liegen nur auf dem Gerät. „Backup sichern“ (unter Mehr) öffnet auf dem iPhone das Teilen-Menü, z. B. „In Dateien sichern“ → iCloud Drive; ohne Teilen-Menü wird die Datei heruntergeladen. Der API-Key ist nie im Backup. Ab 3 Einträgen erinnert „Heute“ an ein Backup, wenn das letzte 14 Tage oder länger her ist; „Später“ blendet den Hinweis für 3 Tage aus.
 
 ## Quellen
 

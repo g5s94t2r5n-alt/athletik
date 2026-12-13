@@ -62,6 +62,21 @@ const shortTpl = (id) => TEMPLATES[id].name.split(' – ')[0];
 const FEELS = [['fit', 'Fit'], ['normal', 'Normal'], ['tired', 'Müde']];
 const feelToday = () => (data.today && data.today.date === todayISO() ? data.today.feel : 'normal');
 
+// Backup-Erinnerung: ab 3 Einträgen, wenn das letzte Backup 14 Tage oder länger her ist (oder keins);
+// „Später“ blendet sie für 3 Tage aus
+const BACKUP_DAYS = 14;
+function backupDue() {
+  const n = data.sessions.length + (data.activities || []).length;
+  if (n < 3) return false;
+  const st = data.settings;
+  if (st.backupSnooze && daysBetween(st.backupSnooze, todayISO()) < 3) return false;
+  return !st.lastBackup || daysBetween(st.lastBackup, todayISO()) >= BACKUP_DAYS;
+}
+function backupAgeText() {
+  const d = daysBetween(data.settings.lastBackup, todayISO());
+  return d <= 0 ? 'heute' : d === 1 ? 'gestern' : `vor ${d} Tagen`;
+}
+
 function renderToday() {
   const b = blockInfo(data);
   const rot0 = [...new Set(rotationFor(data))];
@@ -171,6 +186,9 @@ function renderToday() {
     <p class="muted small center">z. B. Krafttraining, HIIT, Joggen, Yoga, Padel – fließt in die Planung ein.</p>
   </div>
 
+  ${backupDue() ? `<section class="card soft backup-hint"><div class="label">Backup</div>
+    <p>${data.settings.lastBackup ? `Letzte Sicherung ${backupAgeText()}.` : 'Du hast noch kein Backup.'} Deine Trainingsdaten liegen nur auf diesem iPhone – sichere sie z. B. in iCloud Drive.</p>
+    <div class="row"><button class="btn small primary" data-action="export">Jetzt sichern</button><button class="btn small ghost" data-action="backup-later">Später</button></div></section>` : ''}
   ${(() => {
     const lastAct = [...(data.activities || [])].sort((x, y) => x.date.localeCompare(y.date)).pop();
     if (lastAct && (!last || lastAct.date > last.date)) {
@@ -1605,9 +1623,10 @@ function renderSettings() {
   </section>
   <section class="card">
     <div class="label">Daten</div>
-    <p class="muted small">Alles liegt nur auf diesem iPhone. Sichere regelmäßig ein Backup, z. B. in iCloud Drive.</p>
+    <p class="muted small">Alles liegt nur auf diesem iPhone. Sichere regelmäßig ein Backup: „Backup sichern“ öffnet das Teilen-Menü, dort „In Dateien sichern“ → iCloud Drive.</p>
+    <p class="small">Letztes Backup: <b>${data.settings.lastBackup ? `${fmtDate(data.settings.lastBackup)} (${backupAgeText()})` : 'noch keins'}</b></p>
     <div class="row wrap">
-      <button class="btn small" data-action="export">Backup exportieren</button>
+      <button class="btn small" data-action="export">Backup sichern</button>
       <label class="btn small">Backup importieren<input type="file" id="import-file" accept="application/json" hidden></label>
       <button class="btn small ghost danger" data-action="wipe">Alles löschen</button>
     </div>
@@ -1813,7 +1832,8 @@ document.addEventListener('click', async (e) => {
     case 'review-rule': runRuleReview(); break;
     case 'reset-coach': if (confirm('Anpassungen aus dem Wochen-Check zurücksetzen?')) { data.coach = null; persist(); render(); } break;
     case 'new-block': if (confirm('Neuen 5-Wochen-Block ab heute starten?')) { data.block.start = todayISO(); persist(); render(); } break;
-    case 'export': exportJSON(data); break;
+    case 'export': exportJSON(data).then((ok) => { if (!ok) return; data.settings.lastBackup = todayISO(); delete data.settings.backupSnooze; persist(); render(); toast('Backup gesichert.'); }); break;
+    case 'backup-later': data.settings.backupSnooze = todayISO(); persist(); render(); break;
     case 'wipe': if (confirm('Wirklich ALLE Daten löschen? Das kann nicht rückgängig gemacht werden.') && confirm('Sicher? Vorher Backup exportiert?')) { const key = data.settings.apiKey; localStorage.clear(); data = load(); data.settings.apiKey = key; persist(); render(); } break;
     default: break;
   }

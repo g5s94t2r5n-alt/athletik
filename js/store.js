@@ -67,15 +67,25 @@ export function save(data) {
   }
 }
 
-export function exportJSON(data) {
+// Backup ohne API-Key. Auf dem iPhone über das Teilen-Menü (z. B. „In Dateien sichern“ → iCloud Drive),
+// sonst als Download. Gibt true zurück, wenn gesichert (bzw. der Download gestartet) wurde.
+export async function exportJSON(data) {
   const copy = { ...data, settings: { ...data.settings, apiKey: '' } };
+  const name = `athletik-backup-${todayISO()}.json`;
   const blob = new Blob([JSON.stringify(copy, null, 1)], { type: 'application/json' });
+  const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Athletik-Backup' }); return true; } catch (e) {
+      if (e && e.name === 'AbortError') return false; // abgebrochen
+    }
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `athletik-backup-${todayISO()}.json`;
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return true;
 }
 
 export async function importJSON(file, current) {

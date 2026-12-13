@@ -1729,6 +1729,17 @@ export function buildSession(data, { templateId, equip, runType }) {
       cand.sets.pop();
     }
   }
+  // Keine Übung mit nur 1 Satz (Umbau und Aufwärmen lohnen sich nicht): Der Satz geht an eine andere Übung
+  // für denselben Muskel (höchstens 5 Sätze), sonst fällt die Übung weg. Prävention (keep) bleibt unberührt.
+  for (const it of [...strength]) {
+    const ex = EX[it.exId];
+    if (!ex || ex.cat !== 'strength' || it.keep || it.sets.length !== 1) continue;
+    const m = ex.prim[0];
+    const mate = strength.filter((o) => o !== it && EX[o.exId]?.cat === 'strength' && EX[o.exId].prim[0] === m && o.sets.length >= 2 && o.sets.length < 5)
+      .sort((x, y) => (x.main ? 1 : 0) - (y.main ? 1 : 0) || x.sets.length - y.sets.length)[0];
+    if (mate) mate.sets.push({ ...mate.sets[mate.sets.length - 1], done: false });
+    strength.splice(strength.indexOf(it), 1);
+  }
   [power, strength].forEach((arr) => { arr.sort((a, b) => a.pos - b.pos); arr.forEach((it) => delete it.pos); });
 
   const blocks = [];

@@ -84,7 +84,18 @@ Varianten derselben Übung (z. B. Copenhagen lang/kurz, Bulgarische Kniebeuge/Sp
 
 ### Dehnungen im Cool-down
 
-Die App kennt 32 Dehnungen, sortiert nach Körperbereich. Jede Einheit dehnt die wichtigsten Bereiche ihres Typs immer, die übrigen Plätze wechseln reihum. Zusätzlich wechselt innerhalb jedes Bereichs die Übung bei jedem Auftreten. So sind zwei Einheiten hintereinander praktisch nie gleich, und das Cool-down wird nicht länger (normal 3 Dehnungen, Kurzeinheit 2, Regeneration und Athletik 6, Lauf und HYROX 4). Der Zähler läuft je Einheitstyp: Oberkörper A und B setzen die Reihe gemeinsam fort.
+Gedehnt wird, was die Einheit belastet hat. Die App kennt 32 Dehnungen in 14 Bereichen. Erst wenn die Einheit fertig ist (nach dem Kürzen auf die Zeit), bekommt jeder Bereich Punkte aus den Übungen:
+
+- **Kraftübungen:** je Satz 1 Punkt für den Hauptmuskel, 0,5 für Nebenmuskeln (Sprünge und Würfe 0,75).
+- **Laufen, Sprints, Cardio und HYROX-Stationen:** feste Punkte je Übung, z. B. Laufen: Waden 4, Hüftbeuger 3, Beinbeuger 3, Gesäß 2, Schienbein 2.
+- **Adduktoren:** Copenhagen, seitliche Ausfallschritte usw. voll, Kniebeugen und Ausfallschritte halb.
+- **Unterarm (Greifen):** Sätze von Klimmzügen, Latziehen, Rudern, Kreuzheben mit Gewicht, Hängen, Swings, Tragen. Die Unterarm-Dehnung kommt nur bei viel Greifen: ab 8 solchen Sätzen oder wenn getragen wurde (Farmer's Walk, Suitcase Carry). Dann ist sie sicher unter den Dehnungen.
+- **Nacken:** Schulterdrücken (0,5 je Satz) und Tragen; erst ab 3 Punkten.
+- **Rumpf (Drehdehnung, Kobra):** Bauchübungen und Kreuzheben.
+
+Gedehnt werden die Bereiche mit den meisten Punkten (mindestens 2). Bei Gleichstand kommt der Bereich zuerst, der länger nicht gedehnt wurde. Innerhalb eines Bereichs kommt jedes Mal die nächste Variante nach der zuletzt gemachten. Nur wenn die Einheit zu wenige Bereiche belastet (z. B. Regeneration mit lockerem Cardio), füllt die App mit großen Bereichen auf (Hüftbeuger, Beinbeuger, Gesäß, Lat, Brust, Rumpf, Adduktoren, Waden) – nie mit Armen, Unterarm oder Nacken.
+
+Anzahl: normal 3 Dehnungen, Kurzeinheit 2, Regeneration und Athletik 6, Lauf und HYROX 4. Muss die Einheit gekürzt werden, fallen zuerst diese Dehnungen weg, die Dehnungen wegen Beschwerden zuletzt.
 
 | Bereich | Varianten (wechseln reihum) |
 |---|---|
@@ -97,18 +108,15 @@ Die App kennt 32 Dehnungen, sortiert nach Körperbereich. Jede Einheit dehnt die
 | Lat / Flanke | Lat-Dehnung, Kindhaltung, seitliche Rumpfdehnung |
 | Brust | Türrahmen, Hände hinter dem Rücken |
 | Schulter / Brustwirbelsäule | quer vor dem Körper, Nadelöhr |
-| Arme | Trizeps über Kopf, Bizeps an der Wand, Unterarm-Beuger |
+| Trizeps | über Kopf |
+| Bizeps | an der Wand |
+| Unterarm | Beuger-Dehnung |
 | Nacken | oberer Trapez |
-| Rücken / Bauch | Drehdehnung im Liegen, Kobra |
+| Rumpf | Drehdehnung im Liegen, Kobra |
 
-| Einheit | Immer dabei | Wechselt reihum |
-|---|---|---|
-| Unterkörper | Hüftbeuger, Beinbeuger | Gesäß, Waden, Adduktoren, Rücken |
-| Oberkörper | Lat, Brust | Arme, Schulter, Nacken, Rücken |
-| Ganzkörper, Regeneration, HYROX | Hüftbeuger, Beinbeuger (+ Lat ab 4 Dehnungen) | Lat, Brust, Gesäß, Schulter, Adduktoren, Arme, Rücken, Waden, Nacken |
-| Laufen | Waden, Hüftbeuger, Beinbeuger | Gesäß, Schienbein, Adduktoren, Rücken |
+Beispiele: Nach Kniebeuge, Rumänischem Kreuzheben und Beinbeuger-Curls kommen Hüftbeuger, Gesäß und Beinbeuger. Nach Bankdrücken, Schulterdrücken und Trizeps-Übungen kommen Schulter, Trizeps und Brust. Nach Klimmzügen, Rudern und Kreuzheben kommt zusätzlich die Unterarm-Dehnung.
 
-In der Kurzeinheit bleibt nur der erste Bereich fest. Die Unterarm-Strecker-Dehnung und die Sleeper Stretch kommen gezielt bei Beschwerden an Ellbogen bzw. Schulter. Fällt eine Dehnung wegen einer Zerrung weg, ersetzt die App sie durch eine aus einem Bereich, der in der Einheit noch fehlt. Dehnen verbessert die Beweglichkeit, schützt aber allein nicht vor Verletzungen (Behm 2016; Lauersen 2014).
+Die Unterarm-Strecker-Dehnung und die Sleeper Stretch kommen gezielt bei Beschwerden an Ellbogen bzw. Schulter. Fällt eine Dehnung wegen einer Zerrung weg, nimmt die App eine andere Variante oder den nächsten belasteten Bereich. Dehnen verbessert die Beweglichkeit, schützt aber allein nicht vor Verletzungen (Behm 2016; Lauersen 2014).
 
 ### Bewegungstempo
 

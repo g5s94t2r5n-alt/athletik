@@ -77,6 +77,31 @@ function backupAgeText() {
   return d <= 0 ? 'heute' : d === 1 ? 'gestern' : `vor ${d} Tagen`;
 }
 
+// Wochenleiste Mo–So: Punkte für Einheiten aus dem Plan (Farbe nach Körperbereich), Läufe und Nachträge
+const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+function weekStrip(rec) {
+  const now = new Date();
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const days = WD.map((_, i) => todayISO(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+  const today = todayISO();
+  const kindOf = (s) => (s.template === 'RUN' || s.template === 'HYX' ? 'k-run' : s.logged ? ({ lower: 'k-lower', upper: 'k-upper' }[s.region] || 'k-full') : TEMPLATES[s.template]?.focus === 'lower' ? 'k-lower' : TEMPLATES[s.template]?.focus === 'upper' ? 'k-upper' : 'k-full');
+  const inWeek = (d) => d >= days[0] && d <= days[6];
+  const plan = data.sessions.filter((s) => inWeek(s.date));
+  const acts = (data.activities || []).filter((a) => inWeek(a.date));
+  const cells = days.map((d, i) => {
+    const dots = [...plan.filter((s) => s.date === d).map((s) => kindOf(s)), ...acts.filter((a) => a.date === d).map(() => 'k-act')];
+    return `<div class="wd ${d === today ? 'today' : ''} ${d > today ? 'future' : ''}"><span>${WD[i]}</span><i class="wd-dot">${dots.slice(0, 3).map((k) => `<b class="${k}"></b>`).join('')}</i></div>`;
+  }).join('');
+  const done = plan.length;
+  const left = Math.max(0, data.profile.days - done);
+  // Nächste Einheiten aus dem Wochenplan, beginnend mit der Empfehlung für heute
+  const rot = rotationFor(data);
+  const start = Math.max(0, rot.findIndex((k) => groupOf(k) === groupOf(rec.id)));
+  const next = Array.from({ length: Math.min(left, rot.length) }, (_, i) => shortTpl(rot[(start + i) % rot.length]));
+  const txt = left ? `${done} von ${data.profile.days} Einheiten · noch: ${[...new Set(next)].map((n) => `${next.filter((x) => x === n).length > 1 ? `${next.filter((x) => x === n).length}× ` : ''}${n}`).join(', ')}` : `Wochenziel erreicht: ${done} von ${data.profile.days} Einheiten ✓`;
+  return `<section class="week-strip" aria-label="Diese Woche"><div class="wd-row">${cells}</div><p class="wd-txt">${esc(txt)}${acts.length ? ` · +${acts.length} nachgetragen` : ''}</p></section>`;
+}
+
 function renderToday() {
   const b = blockInfo(data);
   const rot0 = [...new Set(rotationFor(data))];
@@ -103,6 +128,7 @@ function renderToday() {
     if (!ws.goalW || ws.toGo == null) return '';
     return ws.toGo > 0 ? ` · noch ${num(ws.toGo)} kg bis ${num(ws.goalW)} kg` : ' · Zielgewicht erreicht';
   })()}</p>
+  ${weekStrip(rec)}
   ${!data.profile.setup ? `<button class="banner" data-action="setup">Profil & Home-Gym einrichten →</button>` : ''}
   ${reviewDue ? `<button class="banner" data-action="goto" data-to="coach">Wochen-Check fällig – Plan für die nächste Woche anpassen →</button>` : ''}
 
@@ -280,6 +306,17 @@ function renderSession() {
   </div>`;
 }
 
+// ---------- Aufwärmsatz (Langhantel-Hauptübungen) ----------
+// Ein Aufwärmsatz mit ca. 60 % des Arbeitsgewichts × 5 (auf 2,5 kg gerundet, mindestens die 20-kg-Stange)
+const workWeight = (it) => { const s0 = it.sets[0] || {}; const w = Number(String(s0.w ?? '').replace(',', '.')); return w > 0 ? w : Number(s0.tw) || 0; };
+function warmupSet(it) {
+  const ex = EX[it.exId];
+  if (!ex || !it.main || ex.cat !== 'strength' || ex.load !== 'kg' || !ex.equip.includes('barbell') || !it.sets.length) return null;
+  const W = workWeight(it);
+  if (W < 40) return null;
+  return Math.max(20, Math.round((W * 0.6) / 2.5) * 2.5);
+}
+
 function renderItem(it, bi, ii, type) {
   const ex = EX[it.exId];
   if (!ex) return '';
@@ -300,6 +337,8 @@ function renderItem(it, bi, ii, type) {
     </div>
     ${tracked ? `<div class="meta">${showW && Number(it.sets[0]?.tw) > 0 ? `<span class="mc rw">Richtwert ${ex.load === 'bw' ? '+' : ''}${fmtW(it.sets[0].tw)} kg</span>` : ''}<span class="mc">${it.sets.length} × ${it.lo}–${it.hi} ${ex.unit === 's' ? 's' : 'Wdh.'}</span><span class="mc">Pause ${it.rest < 120 ? `${it.rest} s` : `${num(it.rest / 60)} min`}</span></div>` : ''}
     ${it.tempo ? `<p class="tempo" title="Tempo ${esc(it.tempo)}"><b>Tempo</b> ${esc(tempoText(it.tempo))}</p>` : ''}
+    ${(() => { const w = warmupSet(it); return w ? `<p class="warm-line"><b>Aufwärmen</b> 1 × 5 mit ${fmtW(w)} kg (zählt nicht mit)</p>` : ''; })()}
+    ${data.exNotes && data.exNotes[ex.id] ? `<p class="ex-note my-note"><b>Notiz</b> ${esc(data.exNotes[ex.id])}</p>` : ''}
     ${partner ? `<p class="ex-note ss-note">Im Wechsel mit <b>${esc(EX[partner.exId]?.name || '')}</b> (${esc(partner.ss)}): je 1 Satz, dann ${it.rest} s Pause. <button class="link" data-action="guide" data-sec="supersatz">Ablauf</button></p>` : ''}
     ${it.note ? `<p class="ex-note">${esc(it.note)}</p>` : ''}
     ${hrPlan(ex.id) ? `<p class="hr-line"><b>Zielpuls</b> ${esc(hrSummary(data.profile, ex.id))}</p>` : ''}
@@ -327,7 +366,11 @@ function renderItem(it, bi, ii, type) {
       ${tracked ? `<span class="tool pair"><button data-action="del-set" data-b="${bi}" data-i="${ii}" aria-label="Letzten Satz entfernen" ${it.sets.length > 1 ? '' : 'disabled'}>−</button><span>Satz</span><button data-action="add-set" data-b="${bi}" data-i="${ii}" aria-label="Satz hinzufügen">+</button></span>` : ''}
       <button class="tool icon" data-action="remove" data-b="${bi}" data-i="${ii}" aria-label="Übung entfernen" title="Übung entfernen">${ICON_TRASH}</button>
     </div>
-    <ul class="cues" id="cues-${it.uid}" hidden>${ex.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+    <div class="cues-wrap" id="cues-${it.uid}" hidden>
+      <ul class="cues">${ex.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+      <label class="field note-field"><span>Eigene Notiz <span class="muted">– steht künftig immer bei dieser Übung</span></span>
+        <input class="in wide" data-exnote="${ex.id}" maxlength="120" value="${esc((data.exNotes || {})[ex.id] || '')}" placeholder="z. B. Sitz Stufe 4, Griff eng"></label>
+    </div>
   </article>`;
 }
 
@@ -1854,6 +1897,12 @@ document.addEventListener('input', (e) => {
     st[t.dataset.field] = v === '' ? '' : (isNaN(+v) ? st[t.dataset.field] : v);
     persist();
   }
+  if (t.dataset.exnote) {
+    data.exNotes = data.exNotes || {};
+    const v = t.value.trim().slice(0, 120);
+    if (v) data.exNotes[t.dataset.exnote] = v; else delete data.exNotes[t.dataset.exnote];
+    persist();
+  }
   if (t.id === 'fb-note' && fbDraft) fbDraft.note = t.value;
   if (setupDraft && t.dataset.su) setupDraft[t.dataset.su] = t.value;
   if (actDraft && t.id && t.id.startsWith('act-')) {
@@ -1871,6 +1920,7 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('change', async (e) => {
+  if (e.target.dataset && e.target.dataset.exnote) { render(); return; }
   const t = e.target;
   if (t.dataset.field && data.active) autoComplete(t);
   if (t.dataset.lf && actDraft) carryLog(t);

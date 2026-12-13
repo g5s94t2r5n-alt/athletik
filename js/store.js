@@ -32,6 +32,7 @@ function defaults() {
     coach: null,
     slotMemory: {},
     videos: {},
+    exNotes: {},
     active: null,
   };
 }

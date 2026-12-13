@@ -451,6 +451,12 @@ Zum Gewicht können **Muskelmasse (kg)** und **Körperfett (%)** eingetragen wer
 
 Der Wochen-Check (Regel-Logik und optional Claude) bewertet die Werte und Trends.
 
+## 7a. In der Einheit und auf „Heute“
+
+- **Aufwärmsatz:** Bei Langhantel-Hauptübungen ab 40 kg steht über den Sätzen ein Aufwärmsatz: 1 × 5 mit etwa 60 % des Arbeitsgewichts (auf 2,5 kg gerundet, mindestens die 20-kg-Stange). Er zählt nicht als Trainingssatz.
+- **Eigene Notiz je Übung:** Unter „Technik“ lässt sich eine Notiz speichern (z. B. Sitzhöhe, Griff). Sie steht danach bei jeder Einheit mit dieser Übung über den Sätzen und ist im Backup enthalten.
+- **Wochenleiste:** „Heute“ zeigt Mo–So mit farbigen Punkten (Unterkörper, Oberkörper, Ganzkörper, Laufen, Nachgetragenes – Farben wie im Verlauf), wie viele Einheiten der Woche geschafft sind und welche aus dem Wochenplan noch fehlen, beginnend mit der Empfehlung für heute.
+
 ## 8. Datensicherung
 
 Alle Daten liegen nur auf dem Gerät. „Backup sichern“ (unter Mehr) öffnet auf dem iPhone das Teilen-Menü, z. B. „In Dateien sichern“ → iCloud Drive; ohne Teilen-Menü wird die Datei heruntergeladen. Der API-Key ist nie im Backup. Ab 3 Einträgen erinnert „Heute“ an ein Backup, wenn das letzte 14 Tage oder länger her ist; „Später“ blendet den Hinweis für 3 Tage aus.

@@ -432,3 +432,21 @@ body.kb .tabs, body.kb .cta-bar { display: none; }
 .tool.pair > span { padding: 0 2px; }
 .tool.pair button { border: 0; background: none; color: inherit; font: inherit; font-size: 17px; font-weight: 750; line-height: 1; padding: 5px 8px; }
 .tool.pair button:disabled { opacity: 0.3; }
+
+/* Aufwärmsatz */
+.warm-line { margin: 6px 0 0; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.warm-line b { color: var(--text); margin-right: 4px; }
+/* Eigene Notiz je Übung */
+.my-note b { color: var(--text); margin-right: 4px; }
+.note-field { margin-top: 10px; }
+.note-field span .muted { font-weight: 400; }
+/* Wochenleiste auf Heute */
+.week-strip { margin: -4px 0 14px; }
+.wd-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wd { display: grid; justify-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.wd.today span { color: var(--text); font-weight: 700; }
+.wd-dot { display: flex; align-items: center; justify-content: center; gap: 2px; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); }
+.wd.today .wd-dot { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.wd.future .wd-dot { opacity: 0.55; }
+.wd-dot b { display: block; width: 9px; height: 9px; border-radius: 50%; }
+.wd-txt { margin: 8px 0 0; font-size: 13px; color: var(--text-2); text-align: center; }

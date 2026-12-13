@@ -607,6 +607,31 @@ export function volumeTargets(data) {
 }
 export const muscleRegion = (m) => (LOWER_M.includes(m) ? 'lower' : 'upper');
 
+// Zielbereich für die Anzeige „Wochenvolumen“ (letzte 7 Tage), angepasst an die Situation: Deload-Einheiten
+// haben bewusst ca. halb so viele Sätze, im Tapering ~70 %. Bewertet werden dieselben Muskeln wie im
+// Wochen-Check (bei Erhalt-Zielen zusätzlich die Waden); Bauch ohne Ziel (läuft über Rumpfübungen mit).
+export function volumeTargetsNow(data, date = todayISO()) {
+  const goal = goalOf(data);
+  const base = volumeTargets(data);
+  const last7 = data.sessions.filter((s) => { const d = daysBetween(s.date, date); return d >= 0 && d < 7 && !['RUN', 'REG', 'PRIME'].includes(s.template); });
+  const notes = [];
+  let factor = 1;
+  const nDel = last7.filter((s) => s.deload).length;
+  if (last7.length ? nDel > 0 : blockInfo(data, date).deload) {
+    const share = last7.length ? nDel / last7.length : 1;
+    factor *= 1 - 0.5 * share;
+    notes.push(share >= 1 ? 'Deload: Ziel bewusst halbiert' : 'mit Deload-Einheiten: Ziel entsprechend niedriger');
+  }
+  const dtr = goal.race ? daysToRace(data, date) : null;
+  if (dtr !== null && dtr <= 14) { factor *= 0.7; notes.push('Tapering: weniger Volumen'); }
+  const rated = ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess', 'bizeps', 'trizeps', ...(goal.volumeFocus ? [] : ['waden'])];
+  const targets = {};
+  Object.keys(MUSCLES).forEach((m) => {
+    targets[m] = rated.includes(m) ? { min: Math.max(1, Math.round(base[m].min * factor)), max: Math.max(2, Math.round(base[m].max * factor)), freq: base[m].freq } : null;
+  });
+  return { targets, notes, keep: !goal.volumeFocus, sessions: last7.length };
+}
+
 // ---------- Übungsauswahl ----------
 export function candidates(slot, equip, exclude = []) {
   return EXERCISES.filter((e) => e.slot === slot && available(e, equip) && !exclude.includes(e.id));

@@ -7,7 +7,7 @@ import {
   feedbackAdjust, sessionRecords, allRecords, PAIN_NAME, autoEffort,
   tempoText, intervalPhases, bodyCompSeries, compAdjust, TEMPLATE_GROUPS, groupOf, nextVariant,
   HR_ZONES, hrBase, hrRange, hrPlan, hrSummary, painFocus, ruleReview, defaultRest, goalRir,
-  MUSCLE_NAME, strainFocus, soreActive, soreMuscles, performances, clearCaches, loggedTemplate, recordEligible, volumeTargets,
+  MUSCLE_NAME, strainFocus, soreActive, soreMuscles, performances, clearCaches, loggedTemplate, recordEligible, volumeTargets, volumeTargetsNow,
 } from './engine.js';
 import { weeklyReview, reviewPromptText, parseReviewAnswer, CoachError, MODEL } from './coach.js';
 import { GOALS, GOAL, goalOf, rotationFor, daysToRace, weightStatus, SPORTS, SPORT, SEASONS, SEASON, WEEKDAYS, matchInfo, LEVELS, levelOf, levelHint } from './goals.js';
@@ -1361,14 +1361,23 @@ function drawCharts() {
     });
   }
   const vol = weeklyVolume(data, 7);
-  // Zielbereich je Muskel hängt davon ab, wie oft er pro Woche drankommt (2×: 10–16, 3×: 10–20 …)
-  const vt = volumeTargets(data);
-  const volColor = (k, v) => cssVar(v < vt[k].min ? '--peach' : v > vt[k].max ? '--butter' : '--mint') || blue;
-  barChart($('#chart-vol'), {
-    title: 'Wochenvolumen pro Muskel', sub: `Harte Sätze, letzte 7 Tage · Ziel nach Häufigkeit, z. B. Brust ${vt.brust.min}–${vt.brust.max} bei ${vt.brust.freq}× pro Woche`,
-    items: Object.entries(MUSCLES).map(([k, label]) => ({ label, value: vol[k], color: volColor(k, vol[k]) })),
-    band: [vt.brust.min, vt.brust.max], color: blue,
-    legend: [['im Ziel', cssVar('--mint') || blue], ['zu wenig', cssVar('--peach') || blue], ['mehr als sinnvoll', cssVar('--butter') || blue]],
+  // Zielbereich je Muskel und Situation: Häufigkeit im Wochenplan (2×: 10–16, 3×: 10–20 …), Arme ab 6,
+  // Erhalt-Ziele 3–12, in Deload-Woche und Tapering entsprechend niedriger
+  const vn = volumeTargetsNow(data);
+  const boxV = $('#chart-vol');
+  if (!vn.sessions && !vn.notes.length) {
+    if (boxV) boxV.innerHTML = '<div class="chart-card"><div class="chart-title">Wochenvolumen pro Muskel</div><p class="muted small">Keine Krafteinheit in den letzten 7 Tagen – das Wochenvolumen erscheint wieder nach dem nächsten Training.</p></div>';
+    return;
+  }
+  const tg = vn.targets;
+  const volColor = (k, v) => cssVar(!tg[k] ? '--series-muted' : v < tg[k].min ? '--peach' : v > tg[k].max ? '--butter' : '--mint') || blue;
+  const freqs = [...new Set(Object.values(tg).filter(Boolean).map((t) => t.freq))].sort();
+  barChart(boxV, {
+    title: 'Wochenvolumen pro Muskel',
+    sub: `Harte Sätze, letzte 7 Tage · ${vn.keep ? 'Erhaltungsbereich' : 'Zielbereich'} je Muskel${freqs.length === 1 && freqs[0] ? ` bei ${freqs[0]}× pro Woche` : ' nach Trainingshäufigkeit'}${vn.notes.length ? ` · ${vn.notes.join(' · ')}` : ''}`,
+    items: Object.entries(MUSCLES).map(([k, label]) => ({ label, value: vol[k], band: tg[k] ? [tg[k].min, tg[k].max] : null, color: volColor(k, vol[k]) })),
+    color: blue,
+    legend: [[vn.keep ? 'im Erhaltungsbereich' : 'im Ziel', cssVar('--mint') || blue], ['zu wenig', cssVar('--peach') || blue], ['mehr als sinnvoll', cssVar('--butter') || blue], ...(Object.values(tg).some((t) => !t) ? [['ohne Ziel', cssVar('--series-muted') || blue]] : [])],
   });
 }
 

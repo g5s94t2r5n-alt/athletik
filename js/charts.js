@@ -171,17 +171,22 @@ export function lineChart(container, { title, sub, rows, series, unit = 'kg', ta
 }
 
 // Horizontale Balken mit Zielbereich (z. B. 10–20 Sätze)
-// band = Zielbereich (z. B. [10, 20]) oder null; unit/labelHeader für Tooltip und Tabelle
+// band = Zielbereich (z. B. [10, 20]) oder null; alternativ je Eintrag item.band = [min, max] (eigener Bereich
+// pro Zeile, z. B. Arme 6–16, Brust 10–16); unit/labelHeader für Tooltip und Tabelle
 export function barChart(container, { title, sub, items, band = [10, 20], color, unit = 'Sätze', labelHeader = 'Muskel', suffix = '', legend = null }) {
+  const rowBands = items.some((i) => i.band);
+  if (rowBands) band = null;
+  const fmtBand = (b) => (b ? `${fmtNum(b[0])}–${fmtNum(b[1])}` : '–');
   const body = frame(container, {
     title, sub,
-    table: () => tableView([...items].reverse().map((i) => [i.label, fmtNum(i.value)]), [labelHeader, unit]),
+    table: () => tableView([...items].reverse().map((i) => (rowBands ? [i.label, fmtNum(i.value), fmtBand(i.band)] : [i.label, fmtNum(i.value)])), rowBands ? [labelHeader, unit, 'Ziel'] : [labelHeader, unit]),
   });
-  const max = Math.max(band ? band[1] + 2 : 1, ...items.map((i) => i.value)) * (band ? 1 : 1.1);
+  const bandMax = rowBands ? Math.max(...items.map((i) => (i.band ? i.band[1] : 0))) : 0;
+  const max = Math.max(band ? band[1] + 2 : 1, rowBands ? bandMax + 2 : 1, ...items.map((i) => i.value)) * (band || rowBands ? 1 : 1.1);
   const W = Math.max(280, body.clientWidth || 340);
   const longest = Math.max(...items.map((i) => String(i.label).length));
   const rowH = 26; const labelW = Math.min(150, Math.max(92, longest * 6.6)); const r = 34;
-  const H = items.length * rowH + (band ? 22 : 6);
+  const H = items.length * rowH + (band || rowBands ? 22 : 6);
   const X = (v) => labelW + (v / max) * (W - labelW - r);
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', height: H, role: 'img', 'aria-label': title, class: 'chart-svg' });
   if (band) {
@@ -190,6 +195,12 @@ export function barChart(container, { title, sub, items, band = [10, 20], color,
       const t = el('text', { x: X(v), y: H - 6, 'text-anchor': 'middle', class: 'axis' }, svg); t.textContent = v;
     });
   }
+  if (rowBands) {
+    // Achse in 5er- bzw. 10er-Schritten, Zielbereich als Feld hinter jeder Zeile
+    const step = max > 24 ? 10 : 5;
+    for (let v = step; v < max; v += step) { const t = el('text', { x: X(v), y: H - 6, 'text-anchor': 'middle', class: 'axis' }, svg); t.textContent = v; }
+    items.forEach((it, i) => { if (it.band) el('rect', { x: X(it.band[0]), y: i * rowH + 3, width: Math.max(2, X(it.band[1]) - X(it.band[0])), height: rowH - 6, rx: 3, class: 'band' }, svg); });
+  }
   items.forEach((it, i) => {
     const y = i * rowH + 6;
     const lt = el('text', { x: 0, y: y + 11, class: 'axis-label' }, svg); lt.textContent = it.label;
@@ -197,7 +208,7 @@ export function barChart(container, { title, sub, items, band = [10, 20], color,
     if (w > 0) el('rect', { x: labelW, y, width: w, height: 14, rx: 4, fill: it.color || color, class: 'bar' }, svg);
     const vt = el('text', { x: labelW + w + 6, y: y + 11, class: 'end-label' }, svg); vt.textContent = fmtNum(it.value) + suffix;
     const g = el('rect', { x: 0, y: y - 6, width: W, height: rowH, fill: 'transparent' }, svg);
-    const tt = el('title', {}, g); tt.textContent = `${it.label}: ${fmtNum(it.value)} ${unit}`;
+    const tt = el('title', {}, g); tt.textContent = `${it.label}: ${fmtNum(it.value)} ${unit}${it.band ? ` (Ziel ${fmtBand(it.band)})` : ''}`;
   });
   if (legend) {
     const lg = document.createElement('div'); lg.className = 'legend';

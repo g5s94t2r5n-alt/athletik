@@ -350,7 +350,7 @@ export function equipmentBattery() {
 }
 
 // Muskelbeschwerden: Zerrung je Muskel in Woche 1/2/3 und Muskelkater – für jedes Ziel und jede Vorlage
-const STRETCH_OF = { beinbeuger: 'ham_stretch', waden: 'calf_stretch', adduktoren: 'adductor_stretch', quadrizeps: 'couch_stretch', gesaess: 'pigeon', brust: 'doorway_stretch', ruecken: 'lat_stretch', schultern: 'sleeper_stretch' };
+const STRETCH_OF = { beinbeuger: ['ham_stretch'], waden: ['calf_stretch'], adduktoren: ['adductor_stretch'], quadrizeps: ['couch_stretch'], gesaess: ['pigeon', 'figure4_stretch'], brust: ['doorway_stretch'], ruecken: ['lat_stretch', 'side_stretch'], schultern: ['sleeper_stretch'], trizeps: ['triceps_stretch'] };
 const FAST_SLOTS = ['power_lower', 'sprint_short', 'cod'];
 export function complaintBattery() {
   const out = [];
@@ -378,7 +378,8 @@ export function complaintBattery() {
           if (phase === 1) {
             const bad = w.filter((i) => eng.loadsMuscle(EX[i.exId], m)).map((i) => i.exId);
             if (bad.length) probs.push(`${tag}: belastet noch ${bad.join(',')}`);
-            if (STRETCH_OF[m] && s.blocks.some((b) => b.items.some((i) => i.exId === STRETCH_OF[m]))) probs.push(`${tag}: Dehnung ${STRETCH_OF[m]}`);
+            const str = s.blocks.flatMap((b) => b.items).filter((i) => (STRETCH_OF[m] || []).includes(i.exId)).map((i) => i.exId);
+            if (str.length) probs.push(`${tag}: Dehnung ${str.join(',')}`);
           }
           if (phase < 3) {
             if (leg && w.some((i) => FAST_SLOTS.includes(EX[i.exId].slot) || ['sprints', 'shuttle_runs', 'rsa_sprints'].includes(i.exId))) probs.push(`${tag}: Sprints/Sprünge`);

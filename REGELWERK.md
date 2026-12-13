@@ -62,13 +62,13 @@ Beim Sportart-Ziel gelten eigene Regeln: spielnahe kurze Intervalle statt polari
 2. **Schnellkraft-Block** (8–12 min): explosiv, wenige Wiederholungen, volle Pausen
 3. **Kraft/Hypertrophie** (40–55 min): 1–2 Grundübungen, dann 3–4 Ergänzungs- und Isolationsübungen
 4. **Ausdauer-Finisher** (0–12 min): Intervalle oder lockeres Cardio
-5. **Cool-down-Mobilität** (3–5 min)
+5. **Cool-down-Mobilität** (3–5 min): statische Dehnungen passend zur Einheit, siehe „Dehnungen im Cool-down“
 
 Die Übungen hängen von dem Equipment ab, das du vor dem Training auswählst.
 
 ### Übungsdatenbank & Abwechslung
 
-Die Datenbank umfasst 286 Übungen. Jeder Platz einer Einheit (z. B. „horizontal ziehen“, „Waden“) hat Varianten für Studio, Home-Gym, unterwegs (Band) und reines Körpergewicht. Gewählt wird jeweils die beste verfügbare Variante: im Studio z. B. Rudern am Kabel, zu Hause vorgebeugtes Kurzhantelrudern ohne Bank, unterwegs Tischrudern.
+Die Datenbank umfasst 291 Übungen. Jeder Platz einer Einheit (z. B. „horizontal ziehen“, „Waden“) hat Varianten für Studio, Home-Gym, unterwegs (Band) und reines Körpergewicht. Gewählt wird jeweils die beste verfügbare Variante: im Studio z. B. Rudern am Kabel, zu Hause vorgebeugtes Kurzhantelrudern ohne Bank, unterwegs Tischrudern.
 
 **Wo mehr Übungen etwas bringen – und wo nicht:**
 
@@ -81,6 +81,19 @@ Die Datenbank umfasst 286 Übungen. Jeder Platz einer Einheit (z. B. „horizont
 | Sportartspezifisch | In Vorbereitung und Saisonpause wechseln Sprung-, Sprint- und Richtungswechsel-Drills je Block, Prävention (Nordic Curls, Copenhagen, Außenrotation) bleibt immer gleich. In der Saison gibt es keinen Wechsel. Neu sind Schneiden 45°, reaktive Richtungswechsel, Fallstart-, Berg- und Schlittensprints, einbeinige Hops, Hürdensprünge, Landmine Press sowie Innenrotation und Full Can für die Schulter. | Widerstandssprints verbessern den Antritt (Alcaraz 2018). Schneidetechnik senkt die Kniebelastung (Dos'Santos 2019). Reaktive Agilität ist eine eigene Fähigkeit (Young 2015). Schulterprogramm nach Andersson 2017. In der Saison zählt Stabilität. |
 
 Varianten derselben Übung (z. B. Copenhagen lang/kurz, Bulgarische Kniebeuge/Split Squat) wechseln nicht gegeneinander. Die leichtere Variante kommt nur, wenn die Ausstattung für die schwerere fehlt.
+
+### Dehnungen im Cool-down
+
+Die App kennt 16 Dehnungen. Die ersten Dehnungen je Einheitstyp sind immer dabei, die übrigen Plätze wechseln mit jeder Einheit derselben Vorlage reihum. So kommen über die Wochen alle Bereiche dran, ohne dass das Cool-down länger wird (normal 3 Dehnungen, Kurzeinheit 2, Regeneration 6, Lauf und HYROX 4).
+
+| Einheit | Immer dabei | Wechselt reihum |
+|---|---|---|
+| Unterkörper | Couch Stretch, Beinbeuger | Taube, Waden, Gesäß im Liegen (Figure-4), Adduktoren |
+| Oberkörper | Lat, Brust im Türrahmen | Trizeps über Kopf, Kindhaltung, Nacken (oberer Trapez), Unterarm-Beuger, seitliche Rumpfdehnung |
+| Ganzkörper, Regeneration, HYROX | Couch Stretch, Beinbeuger | Lat, Brust, Taube, Figure-4, tiefe Hocke, Trizeps, seitliche Rumpfdehnung, Nacken |
+| Laufen | Waden, Couch Stretch, Beinbeuger | Taube, Figure-4, seitliche Rumpfdehnung |
+
+In der Kurzeinheit bleibt die erste Dehnung fest, die zweite wechselt. Die Unterarm-Strecker-Dehnung und die Sleeper Stretch kommen gezielt bei Beschwerden an Ellbogen bzw. Schulter. Dehnen verbessert die Beweglichkeit, schützt aber allein nicht vor Verletzungen (Behm 2016; Lauersen 2014).
 
 ### Bewegungstempo
 
@@ -373,7 +386,7 @@ Diese Erklärung steht nicht in jeder Einheit, sondern unter Mehr → „Trainin
 | Sprunggelenk | gut: Gleichgewichtstraining senkt erneute Umknicktraumata um ca. 35–50 % (Schiftan 2015) | Einbeinstand mit Störung bzw. Stern-Balance; Fuß-Auswärtsdrehen gegen Band bzw. einbeiniges Wadenheben | Sprunggelenk-Mobilisation, Wadendehnung |
 | Knie | gut: Hüft- plus Kniekräftigung bei vorderem Knieschmerz (Crossley 2016; Neal 2024) | Wandsitzen bzw. Spanish Squat (isometrisch); Clamshell bzw. langsamer Step-down | Beinpendel, Couch Stretch, Beinbeuger-Dehnung |
 | Schulter | gut: Übungstherapie ist Mittel der Wahl; Schulterblatt-Stabilisation wirksam (Steuri 2017); Außenrotation senkt Schulterprobleme bei Werfern (Andersson 2017) | Außenrotation (Band/Kabel/Kurzhantel); Wall Slides, Schulterblatt-Liegestütze bzw. Y-T-W | Band Pull-Apart, Armkreisen, Sleeper Stretch, Brustdehnung |
-| Unterer Rücken | mittel: Bewegungstherapie wirkt (Hayden 2021); Stabilisationsübungen sind gleich gut wie andere Übungen, nicht besser (Saragiotto 2016) | Bird Dog bzw. Dead Bug; Seitstütz bzw. Pallof Press | Katze-Kuh, Kindhaltung, Taube |
+| Unterer Rücken | mittel: Bewegungstherapie wirkt (Hayden 2021); Stabilisationsübungen sind gleich gut wie andere Übungen, nicht besser (Saragiotto 2016) | Bird Dog bzw. Dead Bug; Seitstütz bzw. Pallof Press | Katze-Kuh, Kindhaltung, Gesäß-Dehnung im Liegen (Figure-4, Rücken bleibt gestützt) |
 | Ellbogen (Tennisarm) | mäßig: exzentrische Kräftigung der Handgelenkstrecker lindert Schmerz, kleine Effekte (Chen & Baker 2021) | Handgelenkstrecker exzentrisch bzw. isometrisch | Armkreisen, Unterarm-Dehnung |
 | Hüfte / Leiste | gut: aktives Adduktorentraining bei Leistenschmerz deutlich wirksamer als passive Therapie (Hölmich 1999); Copenhagen senkt Leistenprobleme (Harøy 2019) | Adduktoren-Drücken bzw. Copenhagen; Clamshell bzw. Seitstütz | Hüftrotation 90/90, Adduktoren-Dehnung, Taube |
 
@@ -383,7 +396,7 @@ Diese Erklärung steht nicht in jeder Einheit, sondern unter Mehr → „Trainin
 
 | Zeitraum | Was die App macht |
 |---|---|
-| Woche 1 | Übungen, die den Muskel hauptsächlich belasten, werden ersetzt oder fallen weg. Bei Beinmuskeln keine Sprints, Sprünge und Richtungswechsel, Läufe nur locker. Keine Dehnung des Muskels. Dafür direkt nach dem Aufwärmen eine sanfte Halteübung (isometrisch, 3 × 20–45 s, z. B. Fersen-Brücke für die Beinbeuger). Die Empfehlung ★ meidet die betroffene Körperregion. |
+| Woche 1 | Übungen, die den Muskel hauptsächlich belasten, werden ersetzt oder fallen weg. Bei Beinmuskeln keine Sprints, Sprünge und Richtungswechsel, Läufe nur locker. Keine Dehnung des Muskels (z. B. bei Gesäß weder Taube noch Figure-4, bei oberem Rücken weder Lat- noch seitliche Rumpfdehnung, bei Trizeps keine Trizeps-Dehnung). Dafür direkt nach dem Aufwärmen eine sanfte Halteübung (isometrisch, 3 × 20–45 s, z. B. Fersen-Brücke für die Beinbeuger). Die Empfehlung ★ meidet die betroffene Körperregion. |
 | Woche 2 | Die Übungen kommen mit −30 % Gewicht zurück und steigen danach normal. Noch keine Sprints, Sprünge und maximal exzentrischen Übungen (Nordic Curls, Reverse Nordics, negative Klimmzüge). Die Halteübung bleibt. |
 | ab Woche 3 | Alles wieder normal. Die Anpassung endet mit „wieder gut“, spätestens nach 4 Wochen. |
 

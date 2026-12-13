@@ -712,6 +712,16 @@ export const EXERCISES = [
     ['Fersen am Boden, Ellbogen drücken Knie auseinander', 'Aufrecht bleiben', 'Gern festhalten'], { ...M, presc: '60 s' }),
   E('calf_stretch', 'Wadendehnung an der Wand', 'calf stretch', 'cooldown', [], [], [],
     ['Hinteres Bein gestreckt, Ferse unten', 'Dann Knie beugen (Soleus)', 'Ruhig halten'], { ...M, presc: '30 s je Position' }),
+  E('figure4_stretch', 'Gesäß-Dehnung im Liegen (Figure-4)', 'supine figure 4 stretch', 'cooldown', [], [], [],
+    ['Rückenlage, Knöchel auf das andere Knie legen', 'Unteres Bein mit beiden Händen zur Brust ziehen', 'Kopf und Schultern bleiben locker am Boden'], { ...M, presc: '45 s je Seite' }),
+  E('side_stretch', 'Seitliche Rumpfdehnung (halbkniend)', 'half kneeling side bend stretch', 'cooldown', [], [], [],
+    ['Halbkniend, hinteres Knie am Boden', 'Arm der hinteren Seite über den Kopf, zur Gegenseite neigen', 'Gesäß anspannen, nicht nach vorn kippen – dehnt Flanke und Hüftbeuger'], { ...M, presc: '30 s je Seite' }),
+  E('triceps_stretch', 'Trizeps-Dehnung über Kopf', 'overhead triceps stretch', 'cooldown', [], [], [],
+    ['Arm über Kopf, Hand zwischen die Schulterblätter', 'Mit der anderen Hand den Ellbogen sanft nach hinten ziehen', 'Rippen unten lassen, kein Hohlkreuz'], { ...M, presc: '30 s je Seite' }),
+  E('neck_stretch', 'Nacken-Dehnung (oberer Trapez)', 'upper trapezius stretch', 'cooldown', [], [], [],
+    ['Aufrecht sitzen, eine Hand unter das Gesäß oder an die Sitzkante', 'Kopf zur Gegenseite neigen, die andere Hand liegt nur leicht auf', 'Schulter bleibt unten, kein Kribbeln im Arm'], { ...M, presc: '30 s je Seite' }),
+  E('forearm_flexor_stretch', 'Unterarm-Dehnung (Beuger)', 'wrist flexor stretch', 'cooldown', [], [], [],
+    ['Arm gestreckt, Handfläche nach vorn, Finger zeigen nach unten', 'Finger mit der anderen Hand sanft zurückziehen', 'Ruhig halten – wichtig nach viel Greifen und Ziehen'], { ...M, presc: '30 s je Seite' }),
 ];
 
 export const EX = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));

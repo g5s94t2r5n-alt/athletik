@@ -475,6 +475,8 @@ export const EXERCISES = [
     ['Seitlich zum Kabel, Griff mit beiden Händen', 'Diagonal von oben nach unten (oder umgekehrt) ziehen', 'Rotation aus Hüfte und Rumpf, Arme bleiben lang – je Seite'], { reps: [10, 12], inc: 1.25 }),
   E('band_woodchop', 'Holzhacker mit Band', 'band woodchop', 'core', ['band'], ['bauch'], [],
     ['Band seitlich oben fixieren', 'Diagonal nach unten drehen und ziehen', 'Langsam zurück, je Seite'], { load: 'bw', reps: [12, 15], inc: 0 }),
+  E('turkish_getup', 'Turkish Get-up', 'turkish get up', 'core', ['kettlebell'], ['bauch'], ['schultern', 'gesaess'],
+    ['Rückenlage, Kettlebell mit gestrecktem Arm über der Schulter, Blick zur Kugel', 'In Etappen aufstehen: Ellbogen, Hand, Hüfte hoch, Bein durchziehen, Knien, Stehen', 'Genauso langsam zurück, Arm bleibt senkrecht – Wdh. je Seite'], { reps: [2, 3], inc: 4 }),
 
   // ---------- Ausdauer ----------
   E('bike_sprints', 'Rad/Ruder-Intervalle kurz', 'assault bike sprint intervals', 'conditioning', ['cardio'], [], [],

@@ -68,7 +68,9 @@ Die Übungen hängen von dem Equipment ab, das du vor dem Training auswählst.
 
 ### Übungsdatenbank & Abwechslung
 
-Die Datenbank umfasst 307 Übungen. Jeder Platz einer Einheit (z. B. „horizontal ziehen“, „Waden“) hat Varianten für Studio, Home-Gym, unterwegs (Band) und reines Körpergewicht. Gewählt wird jeweils die beste verfügbare Variante: im Studio z. B. Rudern am Kabel, zu Hause vorgebeugtes Kurzhantelrudern ohne Bank, unterwegs Tischrudern.
+Die Datenbank umfasst 308 Übungen. Jeder Platz einer Einheit (z. B. „horizontal ziehen“, „Waden“) hat Varianten für Studio, Home-Gym, unterwegs (Band) und reines Körpergewicht. Gewählt wird jeweils die beste verfügbare Variante: im Studio z. B. Rudern am Kabel, zu Hause vorgebeugtes Kurzhantelrudern ohne Bank, unterwegs Tischrudern.
+
+**Turkish Get-up** (Kettlebell, 2–3 langsame Wdh. je Seite, ca. 3 min pro Satz): Rumpf-Variante mit Schulterstabilität in Unterkörper B, Ganzkörper C, Athletik und Oberkörper Sport. Im Studio wechselt er sich blockweise mit Pallof Press bzw. Farmer’s Walk ab, zu Hause mit Kettlebell, aber ohne Kabelzug, kommt er direkt dran. Über „Tauschen“ lässt er sich jederzeit wählen und bleibt dann an diesem Platz.
 
 **Wo mehr Übungen etwas bringen – und wo nicht:**
 

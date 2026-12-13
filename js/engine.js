@@ -39,7 +39,7 @@ export const TEMPLATES = {
       { slot: 'quad_iso', sets: 3, prio: 2, prefer: ['leg_extension', 'spanish_squat', 'sissy_squat', 'reverse_nordic', 'band_leg_extension'] },
       { slot: 'knee_flexion', sets: 3, prio: 2, prefer: ['lying_leg_curl', 'nordic_curl', 'cable_leg_curl', 'slider_curl', 'seated_leg_curl', 'db_leg_curl', 'band_leg_curl'] },
       { slot: 'calf', sets: 4, prio: 2, prefer: ['seated_calf', 'standing_calf', 'db_calf', 'seated_db_calf', 'bw_calf', 'bent_knee_calf'] },
-      { slot: 'core', sets: 3, prio: 3, prefer: ['pallof', 'cable_woodchop', 'copenhagen', 'copenhagen_short', 'farmer_walk', 'suitcase_carry', 'band_pallof', 'band_woodchop', 'dead_bug', 'hollow_hold', 'reverse_crunch'] },
+      { slot: 'core', sets: 3, prio: 3, prefer: ['pallof', 'turkish_getup', 'cable_woodchop', 'copenhagen', 'copenhagen_short', 'farmer_walk', 'suitcase_carry', 'band_pallof', 'band_woodchop', 'dead_bug', 'hollow_hold', 'reverse_crunch'] },
     ],
   },
   OK_B: {
@@ -92,7 +92,7 @@ export const TEMPLATES = {
       { slot: 'knee_flexion', sets: 2, prio: 2, prefer: ['seated_leg_curl', 'nordic_curl', 'lying_leg_curl', 'slider_curl', 'db_leg_curl', 'band_leg_curl'] },
       { slot: 'rear_delt', sets: 3, prio: 2, prefer: ['face_pull', 'cable_rear_fly', 'reverse_fly', 'band_face_pull', 'ytw_bw', 'reverse_snow_angel'] },
       { slot: 'triceps', sets: 2, prio: 3, prefer: ['skullcrusher', 'close_grip_bench', 'oh_cable_ext', 'db_oh_ext', 'diamond_pushup', 'bench_dip', 'db_kickback'] },
-      { slot: 'core', sets: 2, prio: 3, prefer: ['pallof', 'cable_woodchop', 'copenhagen', 'copenhagen_short', 'band_pallof', 'band_woodchop', 'dead_bug', 'hollow_hold', 'reverse_crunch'] },
+      { slot: 'core', sets: 2, prio: 3, prefer: ['pallof', 'turkish_getup', 'cable_woodchop', 'copenhagen', 'copenhagen_short', 'band_pallof', 'band_woodchop', 'dead_bug', 'hollow_hold', 'reverse_crunch'] },
     ],
   },
   ATH: {
@@ -102,7 +102,7 @@ export const TEMPLATES = {
       { slot: 'power_upper', sets: 4, prio: 1, prefer: ['mb_rot_throw', 'mb_slam', 'mb_chest_pass', 'plyo_pushup', 'band_punch', 'band_rotation_explosive'] },
       { slot: 'power_lower', sets: 3, prio: 2, prefer: ['kb_swing', 'hang_power_clean', 'db_jump_squat', 'cmj', 'split_jump'] },
       { slot: 'core', sets: 3, prio: 2, prefer: ['copenhagen', 'copenhagen_short', 'pallof', 'cable_woodchop', 'band_pallof', 'band_woodchop', 'dead_bug', 'hollow_hold', 'reverse_crunch'] },
-      { slot: 'core', sets: 3, prio: 3, prefer: ['farmer_walk', 'suitcase_carry', 'hanging_leg_raise', 'ab_rollout_bw', 'plank'] },
+      { slot: 'core', sets: 3, prio: 3, prefer: ['farmer_walk', 'turkish_getup', 'suitcase_carry', 'hanging_leg_raise', 'ab_rollout_bw', 'plank'] },
     ],
     longCooldown: true,
   },
@@ -135,7 +135,7 @@ export const TEMPLATES = {
       { slot: 'hpull', sets: 3, prio: 1, prefer: ['cs_db_row', 'one_arm_row', 'cable_row', 'sa_cable_row', 'bb_row', 'tbar_row', 'db_row_bent', 'kb_row', 'inverted_row', 'band_row', 'table_row'] },
       { slot: 'vpush', sets: 2, prio: 2, prefer: ['db_shoulder_press_st', 'landmine_press', 'arnold_press', 'kb_press', 'db_shoulder_press', 'ohp', 'pike_pushup', 'band_ohp', 'wall_hspu'] },
       { slot: 'prev_shoulder', sets: 2, prio: 2, prefer: ['ext_rotation_cable', 'ext_rotation_band', 'ext_rotation_db', 'band_ir', 'full_can', 'prone_er'] },
-      { slot: 'core', sets: 3, prio: 2, prefer: ['pallof', 'cable_woodchop', 'band_pallof', 'band_woodchop', 'hanging_leg_raise', 'dead_bug', 'hollow_hold', 'reverse_crunch', 'farmer_walk', 'suitcase_carry'] },
+      { slot: 'core', sets: 3, prio: 2, prefer: ['pallof', 'turkish_getup', 'cable_woodchop', 'band_pallof', 'band_woodchop', 'hanging_leg_raise', 'dead_bug', 'hollow_hold', 'reverse_crunch', 'farmer_walk', 'suitcase_carry'] },
       { slot: 'rear_delt', sets: 2, prio: 3, prefer: ['face_pull', 'cable_rear_fly', 'band_face_pull', 'reverse_fly', 'ytw_bw', 'reverse_snow_angel'] },
     ],
   },
@@ -556,7 +556,7 @@ const STD = {
 };
 // Arbeitsgewicht direkt als Vielfaches des Körpergewichts (Schnellkraft & Tragen)
 const WORK = {
-  kb_swing: 0.27, hang_power_clean: 0.5, db_jump_squat: 0.12, db_push_press: 0.22, farmer_walk: 0.4, kb_push_press: 0.2, suitcase_carry: 0.3,
+  kb_swing: 0.27, hang_power_clean: 0.5, db_jump_squat: 0.12, db_push_press: 0.22, farmer_walk: 0.4, kb_push_press: 0.2, suitcase_carry: 0.3, turkish_getup: 0.15,
   // Medizinball: leicht genug, dass jeder Wurf maximal schnell bleibt (80 kg → Brustpass ca. 4 kg, Slam ca. 8 kg)
   mb_chest_pass: 0.05, mb_rot_throw: 0.05, mb_overhead_throw: 0.04, mb_scoop_toss: 0.06, mb_slam: 0.1,
 };
@@ -1002,7 +1002,8 @@ export function estimateMinutes(session) {
       const ex = EX[it.exId];
       const iso = ex && ISOLATION.includes(ex.slot);
       // Supersatz: Pause des einen Muskels = Arbeit des Gegenspielers → ca. 2 min pro Satz (Isolation 1,25)
-      const per = b.type === 'power' ? 2 : it.ss ? (iso ? 1.25 : 2) : it.main ? 3.5 : iso ? 1.75 : 2.75;
+      // Turkish Get-up: 2–3 langsame Wdh. je Seite dauern ca. 3 min pro Satz
+      const per = b.type === 'power' ? 2 : it.exId === 'turkish_getup' ? 3 : it.ss ? (iso ? 1.25 : 2) : it.main ? 3.5 : iso ? 1.75 : 2.75;
       m += it.sets.length * per + (ex && ISOLATION.includes(ex.slot) ? 0.5 : 1);
     }
   }

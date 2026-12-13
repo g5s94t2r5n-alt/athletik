@@ -350,7 +350,11 @@ export function equipmentBattery() {
 }
 
 // Muskelbeschwerden: Zerrung je Muskel in Woche 1/2/3 und Muskelkater – für jedes Ziel und jede Vorlage
-const STRETCH_OF = { beinbeuger: ['ham_stretch'], waden: ['calf_stretch'], adduktoren: ['adductor_stretch'], quadrizeps: ['couch_stretch'], gesaess: ['pigeon', 'figure4_stretch'], brust: ['doorway_stretch'], ruecken: ['lat_stretch', 'side_stretch'], schultern: ['sleeper_stretch'], trizeps: ['triceps_stretch'] };
+const STRETCH_OF = {
+  beinbeuger: ['ham_stretch', 'supine_ham', 'seated_fold', 'down_dog'], waden: ['calf_stretch', 'down_dog'], adduktoren: ['adductor_stretch', 'butterfly', 'side_lunge_hold'],
+  quadrizeps: ['couch_stretch', 'hip_flexor_kneel', 'standing_quad'], gesaess: ['pigeon', 'figure4_stretch', 'knee_to_shoulder', 'hip_9090_hold'], brust: ['doorway_stretch', 'hands_behind_back'],
+  ruecken: ['lat_stretch', 'side_stretch'], schultern: ['sleeper_stretch', 'cross_body_shoulder'], bizeps: ['biceps_wall'], trizeps: ['triceps_stretch'], bauch: ['cobra'],
+};
 const FAST_SLOTS = ['power_lower', 'sprint_short', 'cod'];
 export function complaintBattery() {
   const out = [];

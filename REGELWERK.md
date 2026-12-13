@@ -68,7 +68,7 @@ Die Übungen hängen von dem Equipment ab, das du vor dem Training auswählst.
 
 ### Übungsdatenbank & Abwechslung
 
-Die Datenbank umfasst 291 Übungen. Jeder Platz einer Einheit (z. B. „horizontal ziehen“, „Waden“) hat Varianten für Studio, Home-Gym, unterwegs (Band) und reines Körpergewicht. Gewählt wird jeweils die beste verfügbare Variante: im Studio z. B. Rudern am Kabel, zu Hause vorgebeugtes Kurzhantelrudern ohne Bank, unterwegs Tischrudern.
+Die Datenbank umfasst 307 Übungen. Jeder Platz einer Einheit (z. B. „horizontal ziehen“, „Waden“) hat Varianten für Studio, Home-Gym, unterwegs (Band) und reines Körpergewicht. Gewählt wird jeweils die beste verfügbare Variante: im Studio z. B. Rudern am Kabel, zu Hause vorgebeugtes Kurzhantelrudern ohne Bank, unterwegs Tischrudern.
 
 **Wo mehr Übungen etwas bringen – und wo nicht:**
 
@@ -84,16 +84,31 @@ Varianten derselben Übung (z. B. Copenhagen lang/kurz, Bulgarische Kniebeuge/Sp
 
 ### Dehnungen im Cool-down
 
-Die App kennt 16 Dehnungen. Die ersten Dehnungen je Einheitstyp sind immer dabei, die übrigen Plätze wechseln mit jeder Einheit derselben Vorlage reihum. So kommen über die Wochen alle Bereiche dran, ohne dass das Cool-down länger wird (normal 3 Dehnungen, Kurzeinheit 2, Regeneration 6, Lauf und HYROX 4).
+Die App kennt 32 Dehnungen, sortiert nach Körperbereich. Jede Einheit dehnt die wichtigsten Bereiche ihres Typs immer, die übrigen Plätze wechseln reihum. Zusätzlich wechselt innerhalb jedes Bereichs die Übung bei jedem Auftreten. So sind zwei Einheiten hintereinander praktisch nie gleich, und das Cool-down wird nicht länger (normal 3 Dehnungen, Kurzeinheit 2, Regeneration und Athletik 6, Lauf und HYROX 4). Der Zähler läuft je Einheitstyp: Oberkörper A und B setzen die Reihe gemeinsam fort.
+
+| Bereich | Varianten (wechseln reihum) |
+|---|---|
+| Hüftbeuger / Oberschenkel vorn | Couch Stretch, Hüftbeuger kniend, Oberschenkel im Stehen |
+| Beinbeuger | Beinbeuger-Dehnung, im Liegen mit Handtuch, Vorbeuge im Sitzen |
+| Gesäß | Taube, Figure-4 im Liegen, Knie zur Gegenschulter, 90/90 halten |
+| Adduktoren / Hüfte | Frosch, Schmetterling, seitlicher Ausfallschritt, tiefe Hocke |
+| Waden | Wadendehnung an der Wand, herabschauender Hund |
+| Schienbein | Schienbein-Dehnung kniend |
+| Lat / Flanke | Lat-Dehnung, Kindhaltung, seitliche Rumpfdehnung |
+| Brust | Türrahmen, Hände hinter dem Rücken |
+| Schulter / Brustwirbelsäule | quer vor dem Körper, Nadelöhr |
+| Arme | Trizeps über Kopf, Bizeps an der Wand, Unterarm-Beuger |
+| Nacken | oberer Trapez |
+| Rücken / Bauch | Drehdehnung im Liegen, Kobra |
 
 | Einheit | Immer dabei | Wechselt reihum |
 |---|---|---|
-| Unterkörper | Couch Stretch, Beinbeuger | Taube, Waden, Gesäß im Liegen (Figure-4), Adduktoren |
-| Oberkörper | Lat, Brust im Türrahmen | Trizeps über Kopf, Kindhaltung, Nacken (oberer Trapez), Unterarm-Beuger, seitliche Rumpfdehnung |
-| Ganzkörper, Regeneration, HYROX | Couch Stretch, Beinbeuger | Lat, Brust, Taube, Figure-4, tiefe Hocke, Trizeps, seitliche Rumpfdehnung, Nacken |
-| Laufen | Waden, Couch Stretch, Beinbeuger | Taube, Figure-4, seitliche Rumpfdehnung |
+| Unterkörper | Hüftbeuger, Beinbeuger | Gesäß, Waden, Adduktoren, Rücken |
+| Oberkörper | Lat, Brust | Arme, Schulter, Nacken, Rücken |
+| Ganzkörper, Regeneration, HYROX | Hüftbeuger, Beinbeuger (+ Lat ab 4 Dehnungen) | Lat, Brust, Gesäß, Schulter, Adduktoren, Arme, Rücken, Waden, Nacken |
+| Laufen | Waden, Hüftbeuger, Beinbeuger | Gesäß, Schienbein, Adduktoren, Rücken |
 
-In der Kurzeinheit bleibt die erste Dehnung fest, die zweite wechselt. Die Unterarm-Strecker-Dehnung und die Sleeper Stretch kommen gezielt bei Beschwerden an Ellbogen bzw. Schulter. Dehnen verbessert die Beweglichkeit, schützt aber allein nicht vor Verletzungen (Behm 2016; Lauersen 2014).
+In der Kurzeinheit bleibt nur der erste Bereich fest. Die Unterarm-Strecker-Dehnung und die Sleeper Stretch kommen gezielt bei Beschwerden an Ellbogen bzw. Schulter. Fällt eine Dehnung wegen einer Zerrung weg, ersetzt die App sie durch eine aus einem Bereich, der in der Einheit noch fehlt. Dehnen verbessert die Beweglichkeit, schützt aber allein nicht vor Verletzungen (Behm 2016; Lauersen 2014).
 
 ### Bewegungstempo
 
@@ -396,7 +411,7 @@ Diese Erklärung steht nicht in jeder Einheit, sondern unter Mehr → „Trainin
 
 | Zeitraum | Was die App macht |
 |---|---|
-| Woche 1 | Übungen, die den Muskel hauptsächlich belasten, werden ersetzt oder fallen weg. Bei Beinmuskeln keine Sprints, Sprünge und Richtungswechsel, Läufe nur locker. Keine Dehnung des Muskels (z. B. bei Gesäß weder Taube noch Figure-4, bei oberem Rücken weder Lat- noch seitliche Rumpfdehnung, bei Trizeps keine Trizeps-Dehnung). Dafür direkt nach dem Aufwärmen eine sanfte Halteübung (isometrisch, 3 × 20–45 s, z. B. Fersen-Brücke für die Beinbeuger). Die Empfehlung ★ meidet die betroffene Körperregion. |
+| Woche 1 | Übungen, die den Muskel hauptsächlich belasten, werden ersetzt oder fallen weg. Bei Beinmuskeln keine Sprints, Sprünge und Richtungswechsel, Läufe nur locker. Keine Dehnung des Muskels, in keiner Variante (z. B. bei Gesäß weder Taube noch Figure-4, Knie zur Gegenschulter oder 90/90; bei Beinbeugern auch kein herabschauender Hund). Die App ersetzt sie durch eine Dehnung für einen anderen Bereich. Dafür direkt nach dem Aufwärmen eine sanfte Halteübung (isometrisch, 3 × 20–45 s, z. B. Fersen-Brücke für die Beinbeuger). Die Empfehlung ★ meidet die betroffene Körperregion. |
 | Woche 2 | Die Übungen kommen mit −30 % Gewicht zurück und steigen danach normal. Noch keine Sprints, Sprünge und maximal exzentrischen Übungen (Nordic Curls, Reverse Nordics, negative Klimmzüge). Die Halteübung bleibt. |
 | ab Woche 3 | Alles wieder normal. Die Anpassung endet mit „wieder gut“, spätestens nach 4 Wochen. |
 

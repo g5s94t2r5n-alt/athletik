@@ -197,25 +197,50 @@ const WARMUP = {
   upper: ['cat_cow', 'thoracic_rot', 'arm_circles', 'band_pull_apart', 'worlds_greatest'],
   full: ['worlds_greatest', 'inchworm', 'hip_9090', 'thoracic_rot', 'leg_swings', 'a_skips'],
 };
-// Dehnungen nach dem Training: die ersten COOL_FIX sind immer dabei, die übrigen Plätze wechseln reihum
-// (je Vorlage), damit über die Wochen alle Bereiche drankommen, ohne dass das Cool-down länger wird.
-const COOLDOWN = {
-  run: ['calf_stretch', 'couch_stretch', 'ham_stretch', 'pigeon', 'figure4_stretch', 'side_stretch'],
-  lower: ['couch_stretch', 'ham_stretch', 'pigeon', 'calf_stretch', 'figure4_stretch', 'adductor_stretch'],
-  upper: ['lat_stretch', 'doorway_stretch', 'triceps_stretch', 'childs_pose', 'neck_stretch', 'forearm_flexor_stretch', 'side_stretch'],
-  full: ['couch_stretch', 'ham_stretch', 'lat_stretch', 'doorway_stretch', 'pigeon', 'figure4_stretch', 'deep_squat_hold', 'triceps_stretch', 'side_stretch', 'neck_stretch'],
+// Dehnungen nach dem Training, nach Körperbereich. Je Bereich wechselt die Übung bei jedem Auftreten reihum.
+// Die ersten Bereiche einer Einheit (fix) sind immer dabei, die übrigen Plätze wechseln reihum – so kommen über
+// die Wochen alle Bereiche und Varianten dran, ohne dass das Cool-down länger wird.
+export const STRETCH_GROUPS = {
+  hueftbeuger: ['couch_stretch', 'hip_flexor_kneel', 'standing_quad'],
+  beinbeuger: ['ham_stretch', 'supine_ham', 'seated_fold'],
+  gesaess: ['pigeon', 'figure4_stretch', 'knee_to_shoulder', 'hip_9090_hold'],
+  adduktoren: ['adductor_stretch', 'butterfly', 'side_lunge_hold', 'deep_squat_hold'],
+  waden: ['calf_stretch', 'down_dog'],
+  schienbein: ['shin_stretch'],
+  lat: ['lat_stretch', 'childs_pose', 'side_stretch'],
+  brust: ['doorway_stretch', 'hands_behind_back'],
+  schulter: ['cross_body_shoulder', 'thread_needle'],
+  arme: ['triceps_stretch', 'biceps_wall', 'forearm_flexor_stretch'],
+  nacken: ['neck_stretch'],
+  ruecken: ['supine_twist', 'cobra'],
 };
-const COOL_FIX = { run: 3, lower: 2, upper: 2, full: 2 };
-export function pickStretches(focus, equip, n, turn = 0) {
-  const ids = COOLDOWN[focus].filter((id) => available(EX[id], equip));
-  if (ids.length <= n) return ids;
-  const fix = Math.min(COOL_FIX[focus] || 0, n - 1);
-  const pool = ids.slice(fix);
-  const k = n - fix;
+const COOLDOWN = {
+  run: { fix: ['waden', 'hueftbeuger', 'beinbeuger'], rot: ['gesaess', 'schienbein', 'adduktoren', 'ruecken'] },
+  lower: { fix: ['hueftbeuger', 'beinbeuger'], rot: ['gesaess', 'waden', 'adduktoren', 'ruecken'] },
+  upper: { fix: ['lat', 'brust'], rot: ['arme', 'schulter', 'nacken', 'ruecken'] },
+  full: { fix: ['hueftbeuger', 'beinbeuger', 'lat'], rot: ['brust', 'gesaess', 'schulter', 'adduktoren', 'arme', 'ruecken', 'waden', 'nacken'] },
+};
+function stretchSlots(focus, n, turn) {
+  const { fix, rot } = COOLDOWN[focus];
+  const f = Math.min(fix.length, n - 1);
+  const pool = [...fix.slice(f), ...rot];
+  const k = Math.min(n - f, pool.length);
   const start = (turn * k) % pool.length;
-  return [...ids.slice(0, fix), ...Array.from({ length: k }, (_, j) => pool[(start + j) % pool.length])];
+  return [...fix.slice(0, f), ...Array.from({ length: k }, (_, j) => pool[(start + j) % pool.length])];
 }
-const coolTurn = (data, templateId) => data.sessions.filter((s) => s.template === templateId).length;
+export function pickStretches(focus, equip, n, turn = 0) {
+  // Wie oft kam jeder Bereich in früheren Einheiten dran? → nächste Variante des Bereichs
+  const seen = {};
+  for (let t = 0; t < turn; t++) stretchSlots(focus, n, t).forEach((g) => { seen[g] = (seen[g] || 0) + 1; });
+  const out = [];
+  for (const g of stretchSlots(focus, n, turn)) {
+    const vars = STRETCH_GROUPS[g].filter((id) => EX[id] && available(EX[id], equip) && !out.includes(id));
+    if (vars.length) out.push(vars[(seen[g] || 0) % vars.length]);
+  }
+  return out;
+}
+// Zähler je Einheitstyp (Unterkörper, Oberkörper, Ganzkörper, Laufen) – Oberkörper A und B setzen fort
+const coolTurn = (data, focus) => data.sessions.filter((s) => (TEMPLATES[s.template] || {}).focus === focus).length;
 
 export const BLOCK_WEEKS = 5; // 4 Belastung + 1 Deload
 
@@ -1102,7 +1127,11 @@ const fastLegs = (ex) => ex.slot === 'power_lower' || ['sprint_short', 'cod'].in
 const UPPER_COND = { ruecken: ['row_2k', 'skierg_intervals', 'db_complex'], schultern: ['skierg_intervals', 'db_complex'], trizeps: ['skierg_intervals', 'db_complex'], bizeps: ['row_2k', 'db_complex'], brust: ['db_complex'] };
 // Maximal exzentrische Übungen erst ab Woche 3
 const MAX_ECC = ['nordic_curl', 'reverse_nordic', 'neg_pullup'];
-const STRAIN_STRETCH = { beinbeuger: ['ham_stretch'], waden: ['calf_stretch'], adduktoren: ['adductor_stretch'], quadrizeps: ['couch_stretch'], gesaess: ['pigeon', 'figure4_stretch'], brust: ['doorway_stretch'], ruecken: ['lat_stretch', 'side_stretch'], schultern: ['sleeper_stretch'], trizeps: ['triceps_stretch'] };
+const STRAIN_STRETCH = {
+  beinbeuger: ['ham_stretch', 'supine_ham', 'seated_fold', 'down_dog'], waden: ['calf_stretch', 'down_dog'], adduktoren: ['adductor_stretch', 'butterfly', 'side_lunge_hold'],
+  quadrizeps: ['couch_stretch', 'hip_flexor_kneel', 'standing_quad'], gesaess: ['pigeon', 'figure4_stretch', 'knee_to_shoulder', 'hip_9090_hold'], brust: ['doorway_stretch', 'hands_behind_back'],
+  ruecken: ['lat_stretch', 'side_stretch'], schultern: ['sleeper_stretch', 'cross_body_shoulder'], bizeps: ['biceps_wall'], trizeps: ['triceps_stretch'], bauch: ['cobra'],
+};
 const STRAIN_HOLD = {
   beinbeuger: 'iso_ham_bridge', waden: 'iso_calf_hold', quadrizeps: 'wall_sit', adduktoren: 'adductor_squeeze', gesaess: 'iso_glute_bridge',
   brust: 'iso_palm_press', ruecken: 'iso_row_hold', schultern: 'iso_shoulder_wall', bizeps: 'iso_curl_hold', trizeps: 'iso_triceps_press', bauch: 'iso_brace',
@@ -1163,7 +1192,20 @@ export function applyMuscleCare(data, session, equip) {
   if (strains.length) {
     // Woche 1: den gezerrten Muskel nicht dehnen
     const noStretch = new Set(strains.filter((f) => f.phase === 1).flatMap((f) => STRAIN_STRETCH[f.muscle] || []));
-    session.blocks.forEach((b) => { if (['warmup', 'cooldown'].includes(b.type)) b.items = b.items.filter((it) => !noStretch.has(it.exId)); });
+    session.blocks.forEach((b) => {
+      if (!['warmup', 'cooldown'].includes(b.type)) return;
+      const before = b.items.length;
+      b.items = b.items.filter((it) => !noStretch.has(it.exId));
+      // Weggelassene Dehnung ersetzen – zuerst aus Bereichen, die in der Einheit noch fehlen
+      const plan = b.type === 'cooldown' && COOLDOWN[(TEMPLATES[session.template] || {}).focus];
+      if (!plan || b.items.length >= before) return;
+      const have = new Set(session.blocks.flatMap((x) => x.items.map((i) => i.exId)));
+      const groups = [...plan.fix, ...plan.rot];
+      const covered = (g) => STRETCH_GROUPS[g].some((id) => have.has(id));
+      const cands = [...groups.filter((g) => !covered(g)), ...groups.filter(covered)].flatMap((g) => STRETCH_GROUPS[g])
+        .filter((id) => EX[id] && available(EX[id], equip) && !noStretch.has(id) && !have.has(id));
+      while (b.items.length < before && cands.length) b.items.push(makeItem(data, EX[cands.shift()], 0));
+    });
     // Woche 2: Übungen für den Muskel kommen mit −30 % Gewicht zurück
     const p2 = strains.filter((f) => f.phase === 2).map((f) => f.muscle);
     session.blocks.forEach((b) => b.items.forEach((it) => {
@@ -1424,7 +1466,7 @@ export function buildRunSession(data, { equip, runType }) {
     { type: 'run', title: 'Laufen', items: [makeItem(data, ex, 0, { note: runType && runType !== 'auto' ? '' : auto.why })] },
   ];
   // Keine Kraftübungen nach dem Lauf – Kraft kommt aus den Ganzkörper-Einheiten des Wochenplans
-  blocks.push({ type: 'cooldown', title: 'Cool-down & Beweglichkeit', items: pickStretches('run', equip, 4, coolTurn(data, 'RUN')).map((c) => makeItem(data, EX[c], 0)) });
+  blocks.push({ type: 'cooldown', title: 'Cool-down & Beweglichkeit', items: pickStretches('run', equip, 4, coolTurn(data, 'run')).map((c) => makeItem(data, EX[c], 0)) });
   const leg = legComplaint(data);
   const hardPick = leg && id !== auto.id && RUN_INTENSITY[id] !== 'leicht';
   return applyMuscleCare(data, addRegionWork(data, {
@@ -1453,7 +1495,7 @@ export function buildHyroxSession(data, { equip }) {
     { type: 'warmup', title: 'Aufwärmen', items: WARMUP.full.slice(0, 4).map((w) => makeItem(data, EX[w], 0)) },
     { type: 'run', title: 'HYROX-Läufe', items: [runItem] },
     { type: 'conditioning', title: 'Stationen (im Wechsel mit den Läufen)', items: stations.map((id) => makeItem(data, EX[id], 0)) },
-    { type: 'cooldown', title: 'Cool-down & Beweglichkeit', items: pickStretches('full', equip, 4, done).map((c) => makeItem(data, EX[c], 0)) },
+    { type: 'cooldown', title: 'Cool-down & Beweglichkeit', items: pickStretches('full', equip, 4, coolTurn(data, 'full')).map((c) => makeItem(data, EX[c], 0)) },
   ];
   const hx = addRegionWork(data, {
     id: uid(), date: todayISO(), template: 'HYX', title: 'HYROX – Lauf & Stationen', week, deload,
@@ -1631,7 +1673,7 @@ export function buildSession(data, { templateId, equip, runType }) {
     if (c) blocks.push({ type: 'conditioning', title: tpl.cond === 'zone2' ? 'Ausdauer – locker' : tpl.condMain ? 'Spielausdauer – wiederholte Sprints' : 'Ausdauer-Finisher', items: [makeItem(data, c, 0)] });
   }
   if (strengthBlock && tpl.condMain) blocks.push(strengthBlock);
-  blocks.push({ type: 'cooldown', title: 'Cool-down & Beweglichkeit', items: mobilityBlock('cooldown', tpl.focus, equip, tpl.longCooldown, data.profile.duration <= 30, coolTurn(data, templateId)).map((id) => makeItem(data, EX[id], 0)) });
+  blocks.push({ type: 'cooldown', title: 'Cool-down & Beweglichkeit', items: mobilityBlock('cooldown', tpl.focus, equip, tpl.longCooldown, data.profile.duration <= 30, coolTurn(data, tpl.focus)).map((id) => makeItem(data, EX[id], 0)) });
 
   // Regenerationstag (keine Kraftübungen): Hinweise zu Finisher/Sprüngen und Saisonphase passen nicht
   const plain = !tpl.slots.length;

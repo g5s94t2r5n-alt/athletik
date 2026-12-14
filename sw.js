@@ -1,10 +1,10 @@
 // Offline-Cache: App läuft im Gym auch ohne Netz. Claude-Anfragen gehen immer live ans Netz.
 // App-Dateien werden bei jedem Laden beim Server nachgefragt (no-cache = Revalidierung),
 // damit Updates sofort ankommen und nicht im Browser-Cache hängen bleiben.
-const VERSION = 'athletik-v59';
+const VERSION = 'athletik-v60';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/design-d.css',
-  'js/app.js', 'js/store.js', 'js/engine.js', 'js/exercises.js', 'js/coach.js', 'js/charts.js', 'js/goals.js', 'js/demo.js', 'trailer.html',
+  'js/app.js', 'js/store.js', 'js/engine.js', 'js/exercises.js', 'js/coach.js', 'js/charts.js', 'js/goals.js', 'js/demo.js', 'js/health.js', 'trailer.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

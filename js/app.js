@@ -12,6 +12,7 @@ import {
 import { weeklyReview, reviewPromptText, parseReviewAnswer, CoachError, MODEL } from './coach.js';
 import { GOALS, GOAL, goalOf, rotationFor, daysToRace, weightStatus, SPORTS, SPORT, SEASONS, SEASON, WEEKDAYS, matchInfo, LEVELS, levelOf, levelHint } from './goals.js';
 import { lineChart, barChart } from './charts.js';
+import { parseHealthText, SHORTCUT_NAME } from './health.js';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -985,16 +986,60 @@ function saveSetup() {
   render();
 }
 
-// Messung von heute speichern; leere optionale Werte behalten die heutige Messung (z. B. Waage morgens, Gewicht später)
-function setBodyweight({ kg, muscle = null, fat = null }) {
-  const prev = data.bodyweight.find((x) => x.date === todayISO()) || {};
-  const e = { date: todayISO(), kg };
+// Messung speichern (Standard: heute); leere optionale Werte behalten die Messung des Tages (z. B. Waage morgens, Gewicht später)
+function setBodyweight({ kg, muscle = null, fat = null, date = todayISO() }) {
+  const prev = data.bodyweight.find((x) => x.date === date) || {};
+  const e = { date, kg };
   const m = muscle ?? prev.muscle; const f = fat ?? prev.fat;
   if (m) e.muscle = m;
   if (f) e.fat = f;
-  data.bodyweight = data.bodyweight.filter((x) => x.date !== todayISO());
+  data.bodyweight = data.bodyweight.filter((x) => x.date !== date);
   data.bodyweight.push(e);
-  data.profile.weight = kg;
+  data.bodyweight.sort((a, b) => a.date.localeCompare(b.date));
+  if (data.bodyweight[data.bodyweight.length - 1] === e) data.profile.weight = kg;
+}
+
+// ---------- Waage über Apple Health (Kurzbefehl „Athletik Waage“ → Zwischenablage) ----------
+let healthPending = false;
+function importHealth(text) {
+  const r = parseHealthText(text, todayISO());
+  if (r.error) {
+    toast(r.error === 'kg' ? `Gewicht ${fmtW(r.kg)} kg sieht falsch aus – bitte prüfen.` : 'Keine Waagen-Werte in der Zwischenablage. Ist der Kurzbefehl eingerichtet?', 5000);
+    return false;
+  }
+  const prev = data.bodyweight.find((x) => x.date === r.date);
+  healthPending = false;
+  if (prev && prev.kg === r.kg && (r.fat == null || prev.fat === r.fat)) { toast(`Schon übernommen (${fmtDate(r.date)}).`); render(); return true; }
+  setBodyweight({ kg: r.kg, fat: r.fat, date: r.date });
+  persist(); render();
+  toast(`Übernommen: ${fmtW(r.kg)} kg${r.fat != null ? ` · ${fmtW(r.fat)} % Fett` : ''} (${r.date === todayISO() ? 'heute' : fmtDate(r.date)})`, 4000);
+  return true;
+}
+async function pasteHealth() {
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('no clipboard');
+    importHealth(await navigator.clipboard.readText());
+  } catch {
+    // Kein Zugriff auf die Zwischenablage → von Hand einfügen
+    openModal(`<h2>Waagen-Werte einfügen</h2>
+      <textarea class="in wide" id="health-text" rows="4" placeholder="Hier einfügen …"></textarea>
+      <button class="btn primary" data-action="health-apply">Übernehmen</button>
+      <button class="btn ghost" data-action="close">Abbrechen</button>`);
+  }
+}
+function healthSetupModal() {
+  openModal(`<h2>Waage über Apple Health</h2>
+    <p class="muted small">Einmal einrichten. Danach holt „Aus Health“ Gewicht und Körperfett der letzten Messung.</p>
+    <ol class="steps">
+      <li>In der App deiner Waage (z. B. Withings) die Verbindung zu <b>Apple Health</b> einschalten.</li>
+      <li>App <b>Kurzbefehle</b> → <b>+</b> → Name: <b>${SHORTCUT_NAME}</b> (genau so).</li>
+      <li>Aktion <b>Health-Proben suchen</b>: Typ <b>Gewicht</b>, sortiert nach <b>Startdatum</b>, <b>Neueste zuerst</b>, Limit <b>1</b>.</li>
+      <li>Dieselbe Aktion noch einmal mit Typ <b>Körperfettanteil</b> (weglassen, wenn deine Waage kein Fett misst).</li>
+      <li>Aktion <b>Text</b> mit drei Zeilen, Variablen über die Leiste über der Tastatur:<br><code>Gewicht:</code> Health-Proben → Wert<br><code>Fett:</code> Health-Proben 2 → Wert<br><code>Datum:</code> Health-Proben → Startdatum</li>
+      <li>Aktion <b>In Zwischenablage kopieren</b>.</li>
+    </ol>
+    <p class="muted small">Dann hier „Aus Health“ tippen, zurück zu Athletik wechseln und „Einfügen“ tippen. Du kannst den Kurzbefehl auch direkt starten (z. B. als Widget) und danach hier einfügen. Muskelmasse gibt es in Apple Health nicht, die trägst du weiter selbst ein.</p>
+    <button class="btn ghost" data-action="close">Schließen</button>`);
 }
 
 // ---------- Training nachtragen ----------
@@ -1360,8 +1405,12 @@ function renderProgress() {
       <label class="field"><span>Muskel kg</span><input id="bw-muscle" class="in" inputmode="decimal" placeholder="optional" value="${todayBw && todayBw.muscle ? esc(fmtW(todayBw.muscle)) : ''}"></label>
       <label class="field"><span>Fett %</span><input id="bw-fat" class="in" inputmode="decimal" placeholder="optional" value="${todayBw && todayBw.fat ? esc(fmtW(todayBw.fat)) : ''}"></label>
     </div>
-    <button class="btn small primary" data-action="save-bw">Speichern</button>
-    <p class="muted small">Morgens nüchtern messen. Muskel und Fett nur, wenn deine Waage sie misst – der Plan reagiert auf Trends über Wochen.</p>
+    <div class="bw-actions">
+      <button class="btn small primary" data-action="save-bw">Speichern</button>
+      <button class="btn small" data-action="health-run">Aus Health</button>
+      <button class="btn small ${healthPending ? 'primary' : ''}" data-action="health-paste">Einfügen</button>
+    </div>
+    <p class="muted small">Morgens nüchtern messen. <button class="link small" data-action="health-setup">Waage über Health einrichten</button></p>
   </section>
   <div id="chart-bw"></div>
   <div id="chart-muscle"></div>
@@ -1857,6 +1906,10 @@ document.addEventListener('click', async (e) => {
     case 'iv-close': ivClose(); break;
     case 'hist': openHistory = openHistory === t.dataset.id ? null : t.dataset.id; render(); break;
     case 'del-session': if (confirm('Diese Einheit endgültig löschen?')) { data.sessions = data.sessions.filter((s) => s.id !== t.dataset.id); clearCaches(); persist(); render(); } break;
+    case 'health-run': healthPending = true; location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}`; break;
+    case 'health-paste': pasteHealth(); break;
+    case 'health-apply': if (importHealth($('#health-text')?.value || '')) closeModal(); break;
+    case 'health-setup': healthSetupModal(); break;
     case 'save-bw': {
       const val = (id) => { const v = ($(id)?.value || '').trim(); return v === '' ? null : parseFloat(v.replace(',', '.')); };
       const kg = val('#bw-in'); const muscle = val('#bw-muscle'); const fat = val('#bw-fat');
@@ -2000,6 +2053,7 @@ if (window.visualViewport) {
 }
 window.addEventListener('orientationchange', () => setTimeout(nudgeFixed, 300));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) nudgeFixed(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && healthPending && view === 'progress') { render(); toast('Jetzt „Einfügen“ tippen.'); } });
 
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
 window.addEventListener('resize', () => { if (view === 'progress') drawCharts(); });

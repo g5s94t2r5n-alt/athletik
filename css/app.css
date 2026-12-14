@@ -454,3 +454,8 @@ body.kb .tabs, body.kb .cta-bar { display: none; }
 .mc.up { color: var(--mint); }
 .mc.down { color: var(--peach); }
 .block-tempo { margin: -2px 0 10px; }
+/* Waage über Apple Health */
+.bw-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 2px; }
+.bw-actions .btn { padding: 9px 6px; font-size: 13.5px; white-space: nowrap; }
+.steps { margin: 10px 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
+.steps code { font-family: inherit; font-weight: 700; }

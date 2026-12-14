@@ -442,6 +442,9 @@ Diese Erklärung steht nicht in jeder Einheit, sondern unter Mehr → „Trainin
 
 Zum Gewicht können **Muskelmasse (kg)** und **Körperfett (%)** eingetragen werden, z. B. von einer Körperanalyse-Waage. Solche Waagen schwanken von Tag zu Tag deutlich. Die App wertet deshalb nur Mittelwerte und Trends aus: die Messungen der letzten 10 Tage gegen die von vor 3–8 Wochen. Messungen, die älter als 3 Wochen sind, ändern den Plan nicht.
 
+
+**Waage über Apple Health:** Eine Web-App kann weder Bluetooth noch Apple Health lesen. Deshalb kopiert ein Kurzbefehl („Athletik Waage“) Gewicht, Körperfett und Messdatum der neuesten Health-Messung in die Zwischenablage. Unter Fortschritt startet „Aus Health“ den Kurzbefehl, „Einfügen“ übernimmt die Werte für das Messdatum (keine Daten in der Zukunft, Gewicht 30–300 kg, Fett 3–60 %, Fett als Anteil wie 0,182 wird zu 18,2 %). Gleiche Werte werden nicht doppelt gespeichert. Muskelmasse gibt es in Apple Health nicht und bleibt Handeingabe. Die Anleitung steht in der App unter „Waage über Health einrichten“.
+
 | Befund | Anpassung |
 |---|---|
 | Muskelmasse ≥ 0,5 kg gesunken | Hauptübungen +1 Satz, kein intensiver Finisher; Hinweis: Defizit verkleinern, Protein 1,6–2,2 g/kg (Morton 2018) |

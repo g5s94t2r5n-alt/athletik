@@ -68,9 +68,11 @@ Die Übungen hängen von dem Equipment ab, das du vor dem Training auswählst.
 
 ### Übungsdatenbank & Abwechslung
 
-Die Datenbank umfasst 308 Übungen. Jeder Platz einer Einheit (z. B. „horizontal ziehen“, „Waden“) hat Varianten für Studio, Home-Gym, unterwegs (Band) und reines Körpergewicht. Gewählt wird jeweils die beste verfügbare Variante: im Studio z. B. Rudern am Kabel, zu Hause vorgebeugtes Kurzhantelrudern ohne Bank, unterwegs Tischrudern.
+Die Datenbank umfasst 309 Übungen. Jeder Platz einer Einheit (z. B. „horizontal ziehen“, „Waden“) hat Varianten für Studio, Home-Gym, unterwegs (Band) und reines Körpergewicht. Gewählt wird jeweils die beste verfügbare Variante: im Studio z. B. Rudern am Kabel, zu Hause vorgebeugtes Kurzhantelrudern ohne Bank, unterwegs Tischrudern.
 
 **Turkish Get-up** (Kettlebell, 2–3 langsame Wdh. je Seite, ca. 3 min pro Satz): Rumpf-Variante mit Schulterstabilität in Unterkörper B, Ganzkörper C, Athletik und Oberkörper Sport. Im Studio wechselt er sich blockweise mit Pallof Press bzw. Farmer’s Walk ab, zu Hause mit Kettlebell, aber ohne Kabelzug, kommt er direkt dran. Über „Tauschen“ lässt er sich jederzeit wählen und bleibt dann an diesem Platz.
+
+**Box Squat** (Langhantel mit Hantelbank oder Box, 5–8 Wdh., Tempo 2-1-X): Kniebeuge mit kurzem Absitzen auf Parallel-Höhe – feste Tiefe, kein Abfedern, explosives Aufstehen. Richtwert ca. 90 % der Kniebeuge. In den Kniebeuge-Plätzen steht sie direkt hinter der Langhantel-Kniebeuge: Stagniert diese oder ist Abwechslung gewünscht, kommt Box Squat (beim Kraftaufbau bleibt es bei der Pausen-Kniebeuge). Box Squat und Kniebeuge kommen nie zusammen in eine Einheit. Über „Tauschen“ lässt sie sich jederzeit wählen.
 
 **Wo mehr Übungen etwas bringen – und wo nicht:**
 

@@ -2,7 +2,7 @@
 import { buildSession, rememberSlots } from './engine.js';
 import { load, todayISO } from './store.js';
 
-export function demoData(view) {
+export function demoData(view, tpl = null) {
   const d = load();
   Object.assign(d, { active: null, sessions: [], bodyweight: [], activities: [], slotMemory: {}, coach: null, videos: {} });
   d.settings = { apiKey: 'demo', useClaude: true };
@@ -44,7 +44,7 @@ export function demoData(view) {
     volumeAdjust: [{ muscle: 'waden', delta: 2, reason: 'Unter 10 Sätzen pro Woche.' }], avoid: [], deloadUntil: null,
   };
   if (view === 'session') {
-    const s = buildSession(d, { templateId: 'OK_A', equip: d.equipment });
+    const s = buildSession(d, { templateId: tpl || 'OK_A', equip: d.equipment });
     s.estMin = 72;
     const items = s.blocks.flatMap((b) => b.items);
     items.filter((i) => !i.sets.length).slice(0, 4).forEach((i) => { i.done = true; });

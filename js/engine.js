@@ -9,7 +9,7 @@ export const TEMPLATES = {
     name: 'Unterkörper – Kniebeuge & Sprungkraft', focus: 'lower', cond: 'short',
     slots: [
       { slot: 'power_lower', sets: 4, prio: 1, prefer: ['box_jump', 'cmj', 'split_jump', 'db_jump_squat'] },
-      { slot: 'squat', sets: 3, main: true, prio: 1, prefer: ['back_squat', 'hack_squat', 'front_squat', 'leg_press', 'goblet_squat', 'kb_goblet_squat', 'heel_goblet_squat', 'tempo_squat_bw', 'pistol_box', 'band_squat'] },
+      { slot: 'squat', sets: 3, main: true, prio: 1, prefer: ['back_squat', 'box_squat', 'hack_squat', 'front_squat', 'leg_press', 'goblet_squat', 'kb_goblet_squat', 'heel_goblet_squat', 'tempo_squat_bw', 'pistol_box', 'band_squat'] },
       { slot: 'hinge', sets: 3, prio: 1, prefer: ['rdl', 'db_rdl', 'back_extension', 'cable_pull_through', 'db_hip_thrust', 'kb_deadlift', 'kb_rdl', 'sl_rdl_bw', 'sl_hip_thrust', 'band_good_morning'] },
       { slot: 'knee_flexion', sets: 3, prio: 2, prefer: ['seated_leg_curl', 'lying_leg_curl', 'nordic_curl', 'cable_leg_curl', 'slider_curl', 'db_leg_curl', 'band_leg_curl'] },
       { slot: 'quad_iso', sets: 2, prio: 3, prefer: ['leg_extension', 'spanish_squat', 'sissy_squat', 'reverse_nordic', 'band_leg_extension'] },
@@ -59,7 +59,7 @@ export const TEMPLATES = {
     name: 'Ganzkörper – Kniebeuge & Drücken', focus: 'full', cond: 'short',
     slots: [
       { slot: 'power_lower', sets: 3, prio: 1, prefer: ['box_jump', 'cmj', 'split_jump', 'db_jump_squat'] },
-      { slot: 'squat', sets: 4, main: true, prio: 1, prefer: ['back_squat', 'hack_squat', 'leg_press', 'goblet_squat', 'kb_goblet_squat', 'heel_goblet_squat', 'tempo_squat_bw', 'pistol_box', 'band_squat'] },
+      { slot: 'squat', sets: 4, main: true, prio: 1, prefer: ['back_squat', 'box_squat', 'hack_squat', 'leg_press', 'goblet_squat', 'kb_goblet_squat', 'heel_goblet_squat', 'tempo_squat_bw', 'pistol_box', 'band_squat'] },
       { slot: 'hpush', sets: 4, main: true, prio: 1, prefer: ['bench_press', 'db_bench', 'db_floor_press', 'kb_floor_press', 'chest_press', 'machine_incline_press', 'dips', 'pushup', 'decline_pushup', 'band_chest_press'] },
       { slot: 'hpull', sets: 3, prio: 1, prefer: ['cable_row', 'sa_cable_row', 'cs_db_row', 'bb_row', 'tbar_row', 'one_arm_row', 'machine_row', 'db_row_bent', 'kb_row', 'inverted_row', 'band_row', 'table_row'] },
       { slot: 'knee_flexion', sets: 3, prio: 2, prefer: ['seated_leg_curl', 'nordic_curl', 'lying_leg_curl', 'slider_curl', 'db_leg_curl', 'band_leg_curl'] },
@@ -117,7 +117,7 @@ export const TEMPLATES = {
     slots: [
       { slot: 'power_lower', sets: 3, prio: 1, prefer: ['cmj', 'split_jump', 'box_jump', 'broad_jump', 'sl_hop', 'lateral_bound', 'sl_lateral_hop', 'depth_jump'] },
       { slot: 'cod', sets: 3, prio: 1, prefer: ['cod_505', 'lateral_shuffle', 'cod_45', 'reactive_agility'] },
-      { slot: 'squat', sets: 3, main: true, prio: 1, prefer: ['back_squat', 'front_squat', 'hack_squat', 'leg_press', 'goblet_squat', 'kb_goblet_squat', 'heel_goblet_squat', 'tempo_squat_bw', 'pistol_box', 'band_squat'] },
+      { slot: 'squat', sets: 3, main: true, prio: 1, prefer: ['back_squat', 'box_squat', 'front_squat', 'hack_squat', 'leg_press', 'goblet_squat', 'kb_goblet_squat', 'heel_goblet_squat', 'tempo_squat_bw', 'pistol_box', 'band_squat'] },
       { slot: 'hinge', sets: 3, prio: 1, prefer: ['rdl', 'hip_thrust', 'db_rdl', 'back_extension', 'cable_pull_through', 'db_hip_thrust', 'kb_deadlift', 'kb_rdl', 'sl_rdl_bw', 'glute_bridge_sl', 'sl_hip_thrust', 'band_good_morning'] },
       { slot: 'lunge', sets: 2, prio: 2, prefer: ['bss_db', 'reverse_lunge_bb', 'step_up', 'kb_reverse_lunge', 'walking_lunge', 'split_squat_db', 'lateral_lunge', 'bss_bw', 'reverse_lunge_bw', 'cossack_squat'] },
       { slot: 'knee_flexion', sets: 2, prio: 1, prefer: ['nordic_curl', 'lying_leg_curl', 'seated_leg_curl', 'slider_curl', 'cable_leg_curl', 'db_leg_curl', 'band_leg_curl'] },
@@ -546,7 +546,7 @@ const STD = {
   oh_cable_ext: 0.45, db_oh_ext: 0.35, pushdown: 0.55, skullcrusher: 0.5, cable_crunch: 0.8, pallof: 0.25,
   ext_rotation_cable: 0.12, ext_rotation_db: 0.1, wrist_ext_ecc: 0.08,
   // Erweiterung v32
-  pause_squat: 1.3, heel_goblet_squat: 0.45, good_morning: 0.65, deficit_deadlift: 1.75, cable_pull_through: 0.55,
+  pause_squat: 1.3, box_squat: 1.35, heel_goblet_squat: 0.45, good_morning: 0.65, deficit_deadlift: 1.75, cable_pull_through: 0.55,
   db_hip_thrust: 0.65, kb_deadlift: 0.6, split_squat_db: 0.35, lateral_lunge: 0.25, kb_reverse_lunge: 0.35,
   db_leg_curl: 0.15, seated_db_calf: 0.35, hip_abduction_machine: 0.6, cable_hip_abduction: 0.1,
   db_floor_press: 0.4, kb_floor_press: 0.3, machine_incline_press: 1.0, arnold_press: 0.28,
@@ -764,7 +764,7 @@ const FAMILY = {
   bss_db: 'bss', bss_bw: 'bss', split_squat_db: 'bss',
   goblet_squat: 'goblet', kb_goblet_squat: 'goblet', heel_goblet_squat: 'goblet',
   decline_pushup: 'pushup',
-  back_squat: 'bsquat', pause_squat: 'bsquat', bench_press: 'bench', pause_bench: 'bench', close_grip_bench: 'bench',
+  back_squat: 'bsquat', pause_squat: 'bsquat', box_squat: 'bsquat', bench_press: 'bench', pause_bench: 'bench', close_grip_bench: 'bench',
   deadlift: 'deadlift', deficit_deadlift: 'deadlift', good_morning: 'gm', band_good_morning: 'gm',
   hip_thrust: 'hipthrust', db_hip_thrust: 'hipthrust', glute_bridge_sl: 'bridge', sl_hip_thrust: 'bridge',
   reverse_lunge_bb: 'revlunge', kb_reverse_lunge: 'revlunge', reverse_lunge_bw: 'revlunge',
@@ -869,6 +869,7 @@ export function tempoFor(data, ex, lo, hi, week, deload) {
   if (!ex || ex.cat !== 'strength' || ['core', 'prev_lower', 'rehab'].includes(ex.slot)) return null;
   if (['nordic_curl', 'neg_pullup'].includes(ex.id)) return '4-0-X'; // betont langsam ablassen
   if (['pause_squat', 'pause_bench'].includes(ex.id)) return deload ? '2-0-1' : '2-2-X';
+  if (ex.id === 'box_squat') return deload ? '2-0-1' : '2-1-X'; // kurz auf der Box sitzen, explosiv hoch
   if (ex.slot === 'calf') return '2-2-1'; // Pause unten nimmt den Achillessehnen-Federeffekt raus
   if (ex.slot === 'prev_shoulder') return '2-0-2';
   const g = data && data.profile ? goalOf(data) : null;

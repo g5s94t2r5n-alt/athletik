@@ -147,6 +147,8 @@ export const EXERCISES = [
     ['3 s ab, 1 s Pause unten, schnell hoch', 'Volle Tiefe', 'Bis kurz vor Versagen'], { load: 'bw', reps: [15, 25], inc: 0 }),
   E('pause_squat', 'Pausen-Kniebeuge (Langhantel)', 'pause back squat', 'squat', ['barbell'], ['quadrizeps', 'gesaess'], ['bauch'],
     ['Wie Kniebeuge, unten 2 s ruhig halten', 'Spannung im Rumpf bleibt, nicht in die Hocke fallen', 'Aus der Pause kraftvoll hoch – stärkt den Punkt, an dem es oft hakt'], { reps: [3, 6] }),
+  E('box_squat', 'Box Squat (Langhantel)', 'barbell box squat', 'squat', ['barbell', 'bench'], ['quadrizeps', 'gesaess'], ['beinbeuger', 'bauch'],
+    ['Hantelbank oder Box hinter dir, so hoch, dass die Oberschenkel unten parallel sind', 'Hüfte nach hinten, kontrolliert absetzen, kurz sitzen – Rumpf bleibt fest', 'Explosiv aufstehen, nicht nach hinten abrollen oder abfedern'], { reps: [5, 8] }),
   E('heel_goblet_squat', 'Goblet Squat mit erhöhten Fersen', 'heel elevated goblet squat', 'squat', ['dumbbell'], ['quadrizeps', 'gesaess'], ['bauch'],
     ['Fersen auf Hantelscheiben oder einem Keil', 'Knie weit nach vorn, aufrecht tief sitzen', 'Mehr Quadrizeps, weniger Anspruch an die Sprunggelenk-Beweglichkeit'], { reps: [10, 15], inc: 2 }),
   E('pistol_box', 'Einbeinige Kniebeuge auf Box/Stuhl', 'single leg box squat', 'squat', [], ['quadrizeps', 'gesaess'], [],

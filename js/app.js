@@ -16,7 +16,7 @@ import { parseHealthText, SHORTCUT_NAME } from './health.js';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
-let data = DEMO ? (await import('./demo.js')).demoData(params.get('view')) : load();
+let data = DEMO ? (await import('./demo.js')).demoData(params.get('view'), params.get('tpl')) : load();
 let view = 'today';
 let busy = null;
 let todayTpl = null;
@@ -814,7 +814,7 @@ function swapModal(bi, ii) {
 }
 
 // ---------- Version & Update ----------
-const APP_FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/design-d.css', 'js/app.js', 'js/store.js', 'js/engine.js', 'js/exercises.js', 'js/coach.js', 'js/charts.js', 'js/goals.js', 'js/demo.js', 'trailer.html', 'sw.js'];
+const APP_FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/design-d.css', 'js/app.js', 'js/store.js', 'js/engine.js', 'js/exercises.js', 'js/coach.js', 'js/charts.js', 'js/goals.js', 'js/demo.js', 'js/health.js', 'trailer.html', 'sw.js'];
 
 async function fillVersion() {
   const el = document.getElementById('app-version');

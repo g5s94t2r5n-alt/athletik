@@ -546,7 +546,7 @@ const STD = {
   oh_cable_ext: 0.45, db_oh_ext: 0.35, pushdown: 0.55, skullcrusher: 0.5, cable_crunch: 0.8, pallof: 0.25,
   ext_rotation_cable: 0.12, ext_rotation_db: 0.1, wrist_ext_ecc: 0.08,
   // Erweiterung v32
-  pause_squat: 1.3, box_squat: 1.35, heel_goblet_squat: 0.45, good_morning: 0.65, deficit_deadlift: 1.75, cable_pull_through: 0.55,
+  pause_squat: 1.3, box_squat: 1.6, heel_goblet_squat: 0.45, good_morning: 0.65, deficit_deadlift: 1.75, cable_pull_through: 0.55,
   db_hip_thrust: 0.65, kb_deadlift: 0.6, split_squat_db: 0.35, lateral_lunge: 0.25, kb_reverse_lunge: 0.35,
   db_leg_curl: 0.15, seated_db_calf: 0.35, hip_abduction_machine: 0.6, cable_hip_abduction: 0.1,
   db_floor_press: 0.4, kb_floor_press: 0.3, machine_incline_press: 1.0, arnold_press: 0.28,
@@ -626,12 +626,20 @@ export function estimateWeight(data, ex, lo, hi) {
   return { w, basis };
 }
 
+// Variante mit fester Bezugsübung: ohne eigenen Verlauf vom Richtwert der Bezugsübung aus (Box Squat ca. 5 % über der Kniebeuge)
+const FROM_BASE = { box_squat: ['back_squat', 1.05] };
+
 // Doppelte Progression -> Zielgewicht + Hinweis
 export function target(data, ex, lo, hi, deload) {
   if (ex.load === 'none' || (['rehab', 'prev_lower'].includes(ex.slot) && ex.load === 'bw')) return { w: null, note: '' };
   // Medizinball-Würfe hatten früher kein Gewicht → Einträge ohne kg zählen dort nicht als Verlauf
   const hist = performances(data, ex.id).filter((h) => !(ex.cat === 'power' && ex.load === 'kg') || h.sets.some((s) => s.w > 0));
   const step = ex.inc || 0;
+  const base = !hist.length && FROM_BASE[ex.id];
+  if (base && EX[base[0]] && performances(data, base[0]).length) {
+    const bt = target(data, EX[base[0]], lo, hi, deload);
+    if (Number(bt.w) > 0) return { w: Math.max(Number(bt.w) + (step || 1), roundTo(bt.w * base[1], step || 1)), note: 'Neu – etwas mehr als bei der Kniebeuge, 1. Satz prüfen.' };
+  }
   if (!hist.length) {
     // Noch nie gemacht → Richtwert aus anderen Übungen bzw. Profil, passend zu Wdh.-Ziel und Trainingsziel
     const est = estimateWeight(data, ex, lo, hi);

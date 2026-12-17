@@ -8,6 +8,7 @@ import {
   tempoText, intervalPhases, bodyCompSeries, compAdjust, TEMPLATE_GROUPS, groupOf, nextVariant,
   HR_ZONES, hrBase, hrRange, hrPlan, hrSummary, painFocus, ruleReview, defaultRest, goalRir,
   MUSCLE_NAME, strainFocus, soreActive, soreMuscles, performances, clearCaches, loggedTemplate, recordEligible, volumeTargets, volumeTargetsNow,
+  COND_DIST, condLog,
 } from './engine.js';
 import { weeklyReview, reviewPromptText, parseReviewAnswer, CoachError, MODEL } from './coach.js';
 import { GOALS, GOAL, goalOf, rotationFor, daysToRace, weightStatus, SPORTS, SPORT, SEASONS, SEASON, WEEKDAYS, matchInfo, LEVELS, levelOf, levelHint } from './goals.js';
@@ -360,6 +361,11 @@ function renderItem(it, bi, ii, type) {
       <label class="field"><span>Strecke (km)</span><input class="in" inputmode="decimal" data-run="km" data-b="${bi}" data-i="${ii}" value="${esc(it.run.km)}" placeholder="km"></label>
       <div class="pace" id="pace-${it.uid}">${pace(it.run.min, it.run.km) || 'Pace –'}</div>
     </div>` : ''}
+    ${ex.cat === 'conditioning' ? `
+    <div class="run-log">
+      <label class="field"><span>Zeit (min)</span><input class="in" inputmode="decimal" data-cond="min" data-b="${bi}" data-i="${ii}" value="${esc(it.cond?.min ?? '')}" placeholder="min"></label>
+      ${COND_DIST.has(ex.id) ? `<label class="field"><span>Strecke (m)</span><input class="in" inputmode="numeric" data-cond="m" data-b="${bi}" data-i="${ii}" value="${esc(it.cond?.m ?? '')}" placeholder="m"></label>` : ''}
+    </div>` : ''}
     ${tracked ? `
     <div class="sets">
       <div class="set-row head"><span>Satz</span>${showW ? `<span>${ex.load === 'bw' ? 'Zusatz-kg' : 'kg'}</span>` : '<span></span>'}<span>${ex.unit === 's' ? 'Sek.' : 'Wdh.'}</span><span></span></div>
@@ -434,7 +440,7 @@ function finishSession() {
   if (!countSets(s) && !s.blocks.some((b) => b.items.some((i) => i.done))) {
     if (!confirm('Noch nichts abgehakt. Trotzdem abschließen?')) return;
   }
-  s.blocks.forEach((b) => b.items.forEach((it) => { if (it.run && parseFloat(String(it.run.min).replace(',', '.')) > 0) it.done = true; }));
+  s.blocks.forEach((b) => b.items.forEach((it) => { if ((it.run && parseFloat(String(it.run.min).replace(',', '.')) > 0) || condLog(it).min > 0) it.done = true; }));
   s.status = 'done';
   s.finishedAt = Date.now();
   s.blocks.forEach((b) => b.items.forEach((it) => { if (it.sets.length) it.planned = it.sets.length; it.sets = it.sets.filter((x) => x.done); }));
@@ -658,6 +664,7 @@ function ivDone() {
   if (it && it.uid === ivc.uid) {
     it.done = true;
     if (it.run && !(parseFloat(String(it.run.min).replace(',', '.')) > 0)) it.run.min = String(Math.round((Date.now() - ivc.startedAt) / 60000));
+    if (EX[it.exId]?.cat === 'conditioning' && !(condLog(it).min > 0)) it.cond = { m: '', ...(it.cond || {}), min: String(Math.max(1, Math.round((Date.now() - ivc.startedAt) / 60000))) };
     persist();
   }
   tone(784, 0.15); tone(988, 0.15, 0.18); tone(1318, 0.4, 0.36);
@@ -1323,9 +1330,10 @@ function renderHistory() {
   ${entries.map((e) => e.html()).join('')}`;
 }
 
-const histExercises = (s) => s.blocks.flatMap((b) => b.items).filter((it) => it.sets.some((x) => x.done) || it.done).map((it) => `
+const condText = (it) => { const c = condLog(it); return [c.min ? `${num(c.min)} min` : '', c.m ? `${c.m.toLocaleString('de-DE')} m` : ''].filter(Boolean).join(' · '); };
+const histExercises = (s) => s.blocks.flatMap((b) => b.items).filter((it) => it.sets.some((x) => x.done) || it.done || condLog(it).min > 0).map((it) => `
           <div class="hist-ex"><span>${esc(EX[it.exId]?.name || it.exId)}</span>
-          <span class="muted">${it.sets.length ? it.sets.filter((x) => x.done).map((x) => `${x.w !== '' && x.w != null && EX[it.exId]?.load !== 'none' ? `${num(Number(x.w))}×` : ''}${x.r}`).join(' · ') : '✓'}</span></div>`).join('');
+          <span class="muted">${it.sets.length ? it.sets.filter((x) => x.done).map((x) => `${x.w !== '' && x.w != null && EX[it.exId]?.load !== 'none' ? `${num(Number(x.w))}×` : ''}${x.r}`).join(' · ') : condText(it) || '✓'}</span></div>`).join('');
 // Gespeicherte Rekorde nur für Kraftübungen anzeigen (ältere Einheiten enthalten noch Ausgleichsübungen)
 const shownRecords = (s) => (s.records || []).filter((r) => !r.exId || (recordEligible(EX[r.exId]) && s.blocks.some((b) => b.type !== 'stability' && b.items.some((it) => it.exId === r.exId))));
 const recordsBox = (s) => (shownRecords(s).length ? `<div class="pr-box small">${shownRecords(s).map((r) => { const t = recordText(r); return `<div class="pr-row"><b>${esc(t.name)}</b><span>${esc(t.text)}</span></div>`; }).join('')}</div>` : '');
@@ -1953,6 +1961,17 @@ document.addEventListener('input', (e) => {
     it.run[t.dataset.run] = t.value;
     const p = document.getElementById(`pace-${it.uid}`);
     if (p) p.textContent = pace(it.run.min, it.run.km) || 'Pace –';
+    persist();
+  }
+  if (t.dataset.cond && data.active) {
+    const it = itemAt(t);
+    it.cond = { min: '', m: '', ...(it.cond || {}) };
+    it.cond[t.dataset.cond] = t.value;
+    if (condLog(it).min > 0 && !it.done) {
+      it.done = true;
+      const card = document.getElementById(`it-${it.uid}`);
+      if (card) { card.classList.add('done'); const c = card.querySelector('.ex-head .check'); if (c) c.classList.add('on'); }
+    }
     persist();
   }
   if (t.dataset.field && data.active) {

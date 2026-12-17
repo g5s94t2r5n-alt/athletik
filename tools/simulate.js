@@ -518,6 +518,14 @@ export function ruleIdeasBattery() {
   const cs = eng.cardioStimuli(d1).map((x) => x.name);
   check(cs.length === 2 && cs.includes('Radfahren') && !cs.includes('Box Jumps'), `Ausdauerreize: ${cs.join(', ')} (nicht: Box Jumps, offener Finisher, Rad 15 min, HIIT ohne Dauer, lockeres Rad 25 min)`);
   check((eng.aiContext(d1).ausdauerreize_7_tage || []).some((x) => x.quelle), 'Export für Claude enthält die Finisher aus dem Plan');
+  // Finisher mit eingetragener Zeit/Strecke: echte Zeit zählt, abgebrochene Finisher nicht
+  const fin = (d, exId, min, m = '') => ({ id: `f${d}${exId}`, date: ago(d), template: 'UK_A', blocks: [{ type: 'conditioning', items: [{ exId, done: false, sets: [], cond: { min, m } }] }] });
+  const d2 = { ...base, activities: [], sessions: [fin(1, 'row_2k', '14', '3200'), fin(2, 'bike_sprints', '5'), fin(3, 'zone2_cardio', '15'), fin(4, 'zone2_cardio', '35', '12000')] };
+  const cs2 = eng.cardioStimuli(d2);
+  check(cs2.length === 2 && cs2.some((x) => x.name === 'Ruder-Pyramide' && x.min === 14 && x.m === 3200) && cs2.some((x) => x.kind === 'easy' && x.min === 35),
+    `Finisher mit Zeit: ${cs2.map((x) => `${x.name} ${x.min} min${x.m ? ` ${x.m} m` : ''}`).join(', ')} (nicht: 5 min Intervalle, 15 min Zone 2)`);
+  const ex2 = eng.aiContext(d2);
+  check(ex2.ausdauerreize_7_tage.some((x) => x.minuten === 14 && x.meter === 3200) && ex2.letzte_einheiten.some((x) => (x.ausdauer || []).some((a) => a.meter === 3200)), 'Export für Claude enthält Zeit und Meter der Finisher');
   // Nach einer Pause: Leistung wieder da → Sperre aufgehoben, Muskeln unter dem Ziel +2
   const lift = (id, w, n = 2) => ({ exId: id, main: true, lo: 6, hi: 10, sets: Array.from({ length: n }, () => ({ w, r: '8', done: true })) });
   const sess = (d, f, effort = 'ok') => ({ id: `p${d}`, date: ago(d), template: d % 2 ? 'OK_A' : 'UK_A', autoEffort: effort,

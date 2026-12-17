@@ -389,8 +389,11 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
     polarisiert ≈ 80 % locker). Der Plan selbst setzt bei Ausdauer und Marathon höchstens 1 harten Lauf in
     7 Tagen (ab 4 Läufen pro Woche 2), der Rest locker oder lang.
   - Ausdauerreize (Ziele mit Finisher: Muskelaufbau & Athletik, Fitness, Abnehmen): Ziel 2 in 7 Tagen
-    (Wilson et al. 2012). Gezählt werden erledigte Ausdauer-Finisher und Zone-2-Blöcke aus dem Plan (geplant
-    ca. 12–30 min Intervalle bzw. Dauerlauf) sowie Läufe und nachgetragene Ausdauer mit erfasster Dauer:
+    (Wilson et al. 2012). Gezählt werden erledigte Ausdauer-Finisher und Zone-2-Blöcke aus dem Plan sowie
+    Läufe und nachgetragene Ausdauer. Beim Finisher kannst du Zeit (min) und – bei Rad, Rudern, SkiErg,
+    Cardio-Gerät und Lauf – die Strecke (m) eintragen; mit der Zeit ist er automatisch abgehakt, die
+    Intervall-Uhr trägt sie selbst ein. Mit eingetragener Zeit zählt der Finisher ab 10 min (Intervalle) bzw.
+    20 min (Zone 2), ohne Eintrag mit der geplanten Dauer (ca. 12–30 min). Nachgetragenes braucht eine Dauer:
     „mittel“ oder „hart“ ab 20 min, „leicht“ ab 30 min. Box Jumps, Slams und Würfe stehen im
     Schnellkraft-Block und zählen nicht. Der Befund nennt, welche Einheiten gezählt wurden; der Export für
     Claude listet sie ebenfalls (die Finisher stehen sonst in keiner Minutenangabe). Weniger als 2 →

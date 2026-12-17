@@ -1050,6 +1050,7 @@ export function makeItem(data, ex, nSets, opts = {}) {
     done: false,
     ...(tempo ? { tempo } : {}),
     ...(ex.cat === 'run' ? { run: { min: '', km: '' } } : {}),
+    ...(ex.cat === 'conditioning' ? { cond: { min: '', m: '' } } : {}),
     sets: tracked || ex.cat === 'power'
       ? Array.from({ length: nSets }, () => ({ tw: t.w, w: t.w ?? '', r: '', done: false }))
       : [],
@@ -1063,6 +1064,10 @@ function mobilityBlock(type, focus, equip, long, short = false) {
 
 const ISOLATION = ['knee_flexion', 'quad_iso', 'calf', 'hip_abd', 'chest_iso', 'side_delt', 'rear_delt', 'biceps', 'triceps', 'core', 'prev_lower', 'prev_shoulder', 'rehab'];
 const COND_MIN = { short: 12, long: 25, zone2: 30, rsa: 20 };
+// Finisher mit Strecke (Cardio-Gerät, Rudern, Rad, SkiErg, Lauf): Meter eintragbar
+export const COND_DIST = new Set(['bike_sprints', 'interval_4x4', 'zone2_cardio', 'row_2k', 'skierg_intervals', 'zone2_run', 'run_intervals']);
+const numIn = (v) => parseFloat(String(v ?? '').replace(',', '.')) || 0;
+export const condLog = (it) => ({ min: numIn(it.cond?.min), m: numIn(it.cond?.m) });
 const condKind = (exId) => Object.keys(COND).find((k) => COND[k].includes(exId)) || 'short';
 
 // Minuten inkl. Pausen. Isolation mit ~1,75 min/Satz (Supersätze möglich).
@@ -2010,18 +2015,25 @@ export function trackedExercises(data) {
 const pct = (a, b) => (b ? Math.round(((a - b) / b) * 1000) / 10 : 0);
 const median = (arr) => { const v = [...arr].sort((a, b) => a - b); const n = v.length; return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; };
 const fmt1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
-// Ausdauerreize der letzten 7 Tage: erledigte Finisher-/Zone-2-Blöcke aus dem Plan (geplante Intervalle bzw.
-// Dauerlauf, ca. 12–30 min) sowie Läufe und nachgetragene Ausdauer mit erfasster Dauer (mittel/hart ab 20 min,
-// leicht ab 30 min). Sprünge, Slams und Würfe stehen im Schnellkraft-Block und zählen nicht.
+// Ausdauerreize der letzten 7 Tage: erledigte Finisher-/Zone-2-Blöcke aus dem Plan sowie Läufe und nachgetragene
+// Ausdauer mit erfasster Dauer (mittel/hart ab 20 min, leicht ab 30 min). Beim Finisher zählt die eingetragene
+// Zeit (Intervalle ab 10 min, Zone 2 ab 20 min); ohne Eintrag die geplante Dauer (ca. 12–30 min). Sprünge,
+// Slams und Würfe stehen im Schnellkraft-Block und zählen nicht.
 export function cardioStimuli(data, date = todayISO()) {
   const out = [];
+  const did = (i) => i.done || condLog(i).min > 0 || (i.sets || []).some((x) => x.done);
   data.sessions.filter((s) => { const d = daysBetween(s.date, date); return d >= 0 && d < 7; }).forEach((s) => s.blocks
-    .filter((b) => b.type === 'conditioning' && b.items.some((it) => it.done || (it.sets || []).some((x) => x.done)))
+    .filter((b) => b.type === 'conditioning' && b.items.some(did))
     .forEach((b) => {
-      const it = b.items.find((i) => i.done || (i.sets || []).some((x) => x.done));
+      const it = b.items.find(did);
+      const easy = b.items.some((i) => COND.zone2.includes(i.exId));
+      const logged = b.items.reduce((m, i) => m + condLog(i).min, 0);
+      const meters = b.items.reduce((m, i) => m + condLog(i).m, 0);
+      if (logged > 0 && logged < (easy ? 20 : 10)) return;
       out.push({
-        date: s.date, name: EX[it.exId]?.name || it.exId, kind: b.items.some((i) => COND.zone2.includes(i.exId)) ? 'easy' : 'hard',
-        min: b.items.reduce((m, i) => m + (i.exId.startsWith('hx_') ? 5 : COND_MIN[condKind(i.exId)]), 0), plan: true,
+        date: s.date, name: EX[it.exId]?.name || it.exId, kind: easy ? 'easy' : 'hard',
+        min: logged || b.items.reduce((m, i) => m + (i.exId.startsWith('hx_') ? 5 : COND_MIN[condKind(i.exId)]), 0), plan: true,
+        ...(logged ? { logged: true } : {}), ...(meters ? { m: meters } : {}),
       });
     }));
   recentActivities(data, 7, date).filter((a) => ACT[a.type]?.cardio && Number(a.minutes) >= (a.intensity === 'leicht' ? 30 : 20))
@@ -2343,6 +2355,11 @@ export function aiContext(data) {
       saetze: it.sets.filter((x) => x.done).map((x) => `${x.w || 0}kg×${x.r}`).join(', '),
       ...(s.logged ? {} : { ziel: `${it.lo}-${it.hi}` }),
     })),
+    ...(() => {
+      const c = s.blocks.flatMap((b) => b.items).filter((it) => condLog(it).min > 0 || condLog(it).m > 0)
+        .map((it) => ({ id: it.exId, ...(condLog(it).min ? { minuten: condLog(it).min } : {}), ...(condLog(it).m ? { meter: condLog(it).m } : {}) }));
+      return c.length ? { ausdauer: c } : {};
+    })(),
   }));
   const trends = trackedExercises(data).filter(trendable).slice(0, 12).map((ex) => {
     const ser = exerciseSeries(data, ex.id);
@@ -2375,7 +2392,7 @@ export function aiContext(data) {
     })),
     nicht_gemochte_uebungen: (data.dislikes || []).map((id) => EX[id]?.name || id),
     // Gezählte Ausdauerreize (wie im Regel-Check): Finisher/Zone 2 aus dem Plan stehen sonst nirgends
-    ausdauerreize_7_tage: cardioStimuli(data).map((x) => ({ datum: x.date, art: x.name, ca_minuten: x.min, typ: x.kind === 'easy' ? 'locker' : x.kind === 'hard' ? 'intensiv' : 'mittel', ...(x.plan ? { quelle: 'Finisher/Zone 2 aus dem Plan' } : {}) })),
+    ausdauerreize_7_tage: cardioStimuli(data).map((x) => ({ datum: x.date, art: x.name, ...(x.plan && !x.logged ? { ca_minuten_geplant: x.min } : { minuten: x.min }), ...(x.m ? { meter: x.m } : {}), typ: x.kind === 'easy' ? 'locker' : x.kind === 'hard' ? 'intensiv' : 'mittel', ...(x.plan ? { quelle: 'Finisher/Zone 2 aus dem Plan' } : {}) })),
     weitere_aktivitaeten_14_tage: recentActivities(data, 14).map((a) => ({
       datum: a.date, art: activityName(a), minuten: a.minutes, intensitaet: a.intensity,
       ...(a.km ? { km: a.km } : {}), ...(a.note ? { notiz: a.note } : {}), last_srpe: activityLoad(a),

@@ -329,11 +329,14 @@ const LOAD_WEEKS = 4; // Deload frühestens nach 4 belasteten Wochen in Folge
 const MAX_BLOCK_WEEKS = 8; // spätestens danach neuer Block (Übungswechsel) – ohne Deload, wenn die Belastung fehlte
 const WEEK_MIN = 0.5; // Woche zählt als belastet ab der Hälfte der geplanten Einheiten …
 const BLOCK_MIN = 0.75; // … und die 4 Wochen zusammen ab 75 %
+export const DELOAD_MIN_UNITS = 3; // geplanter Deload nur ab durchschnittlich 3 Einheiten pro Woche
 const addDaysISO = (iso, n) => todayISO(new Date(new Date(iso + 'T12:00:00').getTime() + n * 86400000));
 
 // ---------- Block / Periodisierung ----------
 // Deload nach Bedarf statt starr in Woche 5 (Bell et al. 2023): Er kommt erst, wenn die letzten 4 Wochen
-// wirklich belastet waren. Wurde weniger trainiert (Urlaub, Krankheit, Ausfälle), war das schon Erholung –
+// wirklich belastet waren – und nur ab durchschnittlich 3 Einheiten pro Woche. Bei weniger (z. B. 2 Einheiten)
+// staut sich kaum Ermüdung an; selbst bei 4 Einheiten bis zum Versagen brachte eine Deload-Woche keinen
+// Vorteil (Coleman et al. 2024). Dann gibt es nur den Deload aus dem Wochen-Check bei Ermüdung. Wurde weniger trainiert (Urlaub, Krankheit, Ausfälle), war das schon Erholung –
 // dann geht es normal weiter, bis 4 belastete Wochen in Folge erreicht sind. Belastung in „Einheiten“:
 // Plan-Einheit = Anteil der erledigten Sätze (ohne Sätze, z. B. Lauf: 1), Deload-Einheiten 0; nachgetragene
 // Trainings: hart 1, mittel 0,5 (ab 45 min 1), leicht 0. Entschieden wird zu Beginn jeder Woche.
@@ -370,7 +373,7 @@ export function blockInfo(data, date = todayISO()) {
     const idx = (d) => { const x = daysBetween(start, d); return x >= 0 && x < nW * 7 ? Math.floor(x / 7) : -1; };
     for (const s of data.sessions) { if (s.logged) continue; const i = idx(s.date); if (i >= 0) load[i] += unitsOf(s); }
     for (const a of acts) { const i = idx(a.date); if (i >= 0) load[i] += actUnits(a); }
-    const due = (wk, good, loads) => wk > LOAD_WEEKS && good >= LOAD_WEEKS && loads.slice(-LOAD_WEEKS).reduce((s, x) => s + x, 0) >= BLOCK_MIN * LOAD_WEEKS * days;
+    const due = (wk, good, loads) => { const sum = loads.slice(-LOAD_WEEKS).reduce((s, x) => s + x, 0); return wk > LOAD_WEEKS && good >= LOAD_WEEKS && sum >= BLOCK_MIN * LOAD_WEEKS * days && sum >= DELOAD_MIN_UNITS * LOAD_WEEKS; };
     let blk = n0; let wk = 1; let good = 0; let loads = []; let bStart = start;
     for (let i = 0; i <= nW; i++) {
       const ws = addDaysISO(start, 7 * i);
@@ -379,7 +382,7 @@ export function blockInfo(data, date = todayISO()) {
       if (i === nW) {
         // Prognose: nächste Woche Deload, wenn diese Woche wie geplant läuft
         const deloadNext = !deload && due(wk + 1, good + 1, [...loads, days]);
-        res = { week: wk, block: blk, deload, deloadNext, loadWeeks: good, start: bStart };
+        res = { week: wk, block: blk, deload, deloadNext, loadWeeks: good, start: bStart, lowLoad: days < DELOAD_MIN_UNITS };
         break;
       }
       if (deload) { blk++; wk = 1; good = 0; loads = []; bStart = addDaysISO(ws, 7); continue; }

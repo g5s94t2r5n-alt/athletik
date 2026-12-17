@@ -21,7 +21,7 @@ Die Regeln sind Vereinfachungen der Studienlage (Stand Ende 2026). Sie ersetzen 
 | Pausen | Grundübungen 2–3 min, Isolation 60–90 s | Schoenfeld et al. 2016 (längere Satzpausen) |
 | Übungsauswahl | Übungen mit Belastung in gedehnter Position bevorzugen (z. B. RDL, Schrägbankdrücken, Overhead-Trizeps, Beinbeuger sitzend) | Maeo et al. 2021/2023 (Training bei langer Muskellänge) |
 | Progression | Doppelte Progression (siehe Abschnitt 4) | Gängige Praxis, deckt sich mit Progressive Overload |
-| Deload | 1 Woche mit ~50 % Volumen und ~10 % weniger Gewicht – nur nach 4 wirklich belasteten Wochen in Folge (siehe Block-Periodisierung), früher bei Leistungsabfall | Bell et al. 2023 (Delphi-Konsens zum Deloading: Deload nach Bedarf statt starr) |
+| Deload | 1 Woche mit ~50 % Volumen und ~10 % weniger Gewicht – nur nach 4 wirklich belasteten Wochen in Folge mit Ø mind. 3 Einheiten pro Woche (siehe Block-Periodisierung), früher bei Leistungsabfall | Bell et al. 2023 (Delphi-Konsens: vorgeplante Deloads möglicherweise nicht nötig, Deload nach Bedarf); Coleman et al. 2024 (1 Woche Pause bei 4 Einheiten/Woche bis zum Versagen: kein Vorteil beim Muskelaufbau, etwas weniger Kraftzuwachs); Rogerson et al. 2024 (Praxis: alle 5–6 Wochen, bei Wettkampfathleten mit hohem Umfang) |
 
 ## 2. Athletik (Schnellkraft, Ausdauer, Mobilität)
 
@@ -311,7 +311,10 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
 - **Block-Periodisierung:** Woche 1–4 Belastung, das Volumen steigt von Woche zu Woche
   (+1 Satz bei den Hauptübungen ab Woche 3, bei den Ergänzungsübungen ab Woche 4). Der Deload kommt nicht
   automatisch in Woche 5, sondern nur, wenn die letzten 4 Wochen wirklich belastet waren: jede Woche mind. die
-  Hälfte der geplanten Einheiten und die 4 Wochen zusammen mind. 75 %. Gezählt wird in Einheiten: Plan-Einheit
+  Hälfte der geplanten Einheiten, die 4 Wochen zusammen mind. 75 % und im Schnitt mind. 3 Einheiten pro Woche.
+  Bei 2 Einheiten pro Woche gibt es also keinen geplanten Deload (zwischen zwei Belastungen desselben Muskels
+  liegen meist 3–4 Tage, da staut sich kaum Ermüdung an) – außer harte Zusatztrainings heben den Schnitt auf 3.
+  Der Deload aus dem Wochen-Check bei Ermüdung gilt für alle. Gezählt wird in Einheiten: Plan-Einheit
   = Anteil der erledigten Sätze (Lauf ohne Sätze = 1), nachgetragene Trainings hart 1, mittel 0,5 (ab 45 min 1),
   leicht 0; Deload-Einheiten 0. Wurde weniger trainiert (Urlaub, Krankheit, Ausfälle), war das schon Erholung –
   dann geht es normal weiter (Woche 5, 6 …), bis 4 belastete Wochen in Folge erreicht sind. Ein vorgezogener

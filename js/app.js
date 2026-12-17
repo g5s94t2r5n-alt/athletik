@@ -1697,8 +1697,8 @@ function renderSettings() {
   ${renderHrSettings()}
   <section class="card">
     <div class="label">Trainingsblock</div>
-    ${(() => { const bi = blockInfo(data); return `<p class="muted small">${bi.deload ? 'Deload-Woche, danach neuer Block.' : bi.deloadNext ? `Woche ${bi.week} · nächste Woche Deload, wenn du diese Woche wie geplant trainierst.` : `Woche ${bi.week} · Deload nach 4 belasteten Wochen in Folge (bisher ${bi.loadWeeks}).`} Block seit ${fmtDate(bi.start)}</p>
-    <p class="muted small">Belastet: mind. die Hälfte der geplanten Einheiten pro Woche, zusammen mind. 75 %. Nachgetragene Trainings zählen mit.</p>`; })()}
+    ${(() => { const bi = blockInfo(data); return `<p class="muted small">${bi.deload ? 'Deload-Woche, danach neuer Block.' : bi.deloadNext ? `Woche ${bi.week} · nächste Woche Deload, wenn du diese Woche wie geplant trainierst.` : bi.lowLoad ? `Woche ${bi.week} · bei ${data.profile.days} Einheiten pro Woche kein geplanter Deload, nur bei Ermüdung (Wochen-Check).` : `Woche ${bi.week} · Deload nach 4 belasteten Wochen in Folge (bisher ${bi.loadWeeks}).`} Block seit ${fmtDate(bi.start)}</p>
+    <p class="muted small">Deload nur bei Ø mind. 3 Einheiten pro Woche, jede Woche mind. die Hälfte des Plans, zusammen mind. 75 %. Nachgetragene Trainings zählen mit.</p>`; })()}
     <button class="btn small" data-action="new-block">Neuen Block starten</button>
   </section>
   ${(data.dislikes || []).length ? `<section class="card">

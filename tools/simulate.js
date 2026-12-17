@@ -47,7 +47,7 @@ export function simulate({ goal, days = 4, weeks = 8, raceInDays = null, duratio
         s.status = 'done';
         d.sessions.push(s); eng.rememberSlots(d, s);
         log.push({
-          day, week: Math.floor(day / 7) + 1, tpl: rec.id, why: rec.why, deload: s.deload, note: s.note, mi, forced, prevHard,
+          day, week: Math.floor(day / 7) + 1, block: eng.blockInfo(d).block, tpl: rec.id, why: rec.why, deload: s.deload, note: s.note, mi, forced, prevHard,
           ex: s.blocks.flatMap((b) => b.items.map((i) => i.exId)),
           // wechselbare Ergänzungsübungen (ohne Hauptübungen, feste Prävention, Ausgleich)
           rot: s.blocks.filter((b) => ['power', 'strength'].includes(b.type)).flatMap((b) => b.items).filter((i) => !i.main && !i.keep).map((i) => i.exId),
@@ -237,7 +237,7 @@ export function evaluate(res) {
     const mainsOf = (l) => l.strength.filter((x) => x.main).map((x) => x.ex);
     const acc = (l) => l.rot;
     const pairs = [...new Set(res.log.filter((l) => l.strength.length && !eng.TEMPLATES[l.tpl].light).map((l) => l.tpl))].map((t) => ({
-      t, a: res.log.filter((l) => l.tpl === t && l.week <= eng.BLOCK_WEEKS).pop(), b: res.log.find((l) => l.tpl === t && l.week > eng.BLOCK_WEEKS),
+      t, a: res.log.filter((l) => l.tpl === t && l.block === res.log[0].block).pop(), b: res.log.find((l) => l.tpl === t && l.block === res.log[0].block + 1),
     })).filter((p) => p.a && p.b && acc(p.a).length && acc(p.b).length);
     const same = pairs.filter((p) => acc(p.b).every((x) => acc(p.a).includes(x))).map((p) => p.t);
     check(same.length === 0, `Neue Varianten der Ergänzungsübungen im 2. Block (unverändert: ${same.join(', ') || 'keine'})`);
@@ -472,6 +472,15 @@ export function deloadBattery() {
   d = mk([4, 4, 4, 4, 4, 4]);
   d.sessions.filter((s) => s.date >= at(2) && s.date < at(3)).forEach((s) => { s.deload = true; });
   check(!bi(d, 5).deload && !bi(d, 6).deload && bi(d, 7).deload, 'Vorgezogener Deload in Woche 2 zählt als Erholung: nächster Deload erst nach 4 weiteren Wochen');
+  const two = (perWeek, acts) => { const x = mk(perWeek, { acts }); x.profile.days = 2; return x; };
+  d = two([2, 2, 2, 2, 2, 2, 2, 2, 2]);
+  check([5, 6, 7, 8].every((w) => !bi(d, w).deload) && bi(d, 5).lowLoad && bi(d, 9).week === 1, '2 Einheiten pro Woche, voll trainiert: kein geplanter Deload, nach 8 Wochen neuer Block');
+  d = two([2, 2, 2, 2], [2, 2, 2, 2]);
+  check(bi(d, 5).deload, '2 Einheiten + 2 harte Zusatztrainings pro Woche: Deload in Woche 5');
+  d = mk([3, 3, 3, 3]); d.profile.days = 3;
+  check(bi(d, 5).deload, '3 Einheiten pro Woche, voll trainiert: Deload in Woche 5');
+  d = mk([3, 3, 2, 3]); d.profile.days = 3;
+  check(!bi(d, 5).deload, '3 geplant, eine Woche nur 2: unter Ø 3 pro Woche, kein Deload');
   // Umstellung bestehender Daten: Woche und Block bleiben gleich
   const old = st.normalize({ block: { start: st.todayISO(new RealDate(RealDate.now() - 80 * 86400000)) }, sessions: [], profile: { days: 4 } });
   eng.clearCaches();

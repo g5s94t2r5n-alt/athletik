@@ -47,14 +47,28 @@ export function load() {
   } catch (e) {
     data = memoryFallback;
   }
+  return normalize(data);
+}
+
+// Gespeicherte Daten mit den Standardwerten ergänzen (und ältere Stände umstellen)
+export function normalize(data) {
   const d = defaults();
   if (!data) return d;
+  const block = { ...d.block, ...(data.block || {}) };
+  // Umstellung auf flexible Blöcke (Deload nur nach belasteten Wochen): Start auf den Beginn des laufenden
+  // 5-Wochen-Blocks setzen und dessen Nummer merken – so bleiben Woche und Übungswechsel unverändert
+  if (block.n == null) {
+    const diff = daysBetween(block.start, todayISO());
+    const n = diff > 0 ? Math.floor(diff / 35) : 0;
+    if (n) block.start = todayISO(new Date(new Date(block.start + 'T12:00:00').getTime() + n * 35 * 86400000));
+    block.n = n;
+  }
   return {
     ...d,
     ...data,
     profile: { ...d.profile, ...(data.profile || {}) },
     settings: { ...d.settings, ...(data.settings || {}) },
-    block: { ...d.block, ...(data.block || {}) },
+    block,
   };
 }
 
@@ -94,7 +108,7 @@ export async function importJSON(file, current) {
   const parsed = JSON.parse(text);
   if (!parsed || !Array.isArray(parsed.sessions)) throw new Error('Keine gültige Backup-Datei');
   parsed.settings = { ...(parsed.settings || {}), apiKey: current.settings.apiKey };
-  return parsed;
+  return normalize(parsed);
 }
 
 export async function requestPersistence() {

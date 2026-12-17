@@ -124,7 +124,7 @@ function renderToday() {
   return `
   <header class="page-head">
     <h1>Heute</h1>
-    <span class="pill ${b.deload ? 'warn' : ''}">${b.deload ? 'Deload-Woche' : `Woche ${b.week}/4`}</span>
+    <span class="pill ${b.deload ? 'warn' : ''}">${b.deload ? 'Deload-Woche' : b.week <= 4 ? `Woche ${b.week}/4` : `Woche ${b.week}`}</span>
   </header>
   <p class="goal-line">Ziel: <strong>${esc(goal.name)}</strong>${dtr !== null ? ` · noch ${dtr} ${dtr === 1 ? 'Tag' : 'Tage'} bis zum Wettkampf` : ''}${mi ? ` · ${mi.toMatch === 0 || mi.sinceMatch === 0 ? 'heute Spiel' : mi.toMatch === 1 ? 'morgen Spiel' : mi.toMatch != null ? `Spiel in ${mi.toMatch} Tagen` : mi.sinceMatch === 1 ? 'gestern Spiel' : `letztes Spiel vor ${mi.sinceMatch} Tagen`}` : ''}${(() => {
     if (!goal.weightGoal) return '';
@@ -1697,7 +1697,8 @@ function renderSettings() {
   ${renderHrSettings()}
   <section class="card">
     <div class="label">Trainingsblock</div>
-    <p class="muted small">${blockInfo(data).deload ? 'Deload-Woche – danach startet ein neuer Block.' : `Woche ${blockInfo(data).week} von 4, danach 1 Deload-Woche.`} Block läuft seit ${fmtDate(data.block.start)}</p>
+    ${(() => { const bi = blockInfo(data); return `<p class="muted small">${bi.deload ? 'Deload-Woche, danach neuer Block.' : bi.deloadNext ? `Woche ${bi.week} · nächste Woche Deload, wenn du diese Woche wie geplant trainierst.` : `Woche ${bi.week} · Deload nach 4 belasteten Wochen in Folge (bisher ${bi.loadWeeks}).`} Block seit ${fmtDate(bi.start)}</p>
+    <p class="muted small">Belastet: mind. die Hälfte der geplanten Einheiten pro Woche, zusammen mind. 75 %. Nachgetragene Trainings zählen mit.</p>`; })()}
     <button class="btn small" data-action="new-block">Neuen Block starten</button>
   </section>
   ${(data.dislikes || []).length ? `<section class="card">
@@ -1937,7 +1938,7 @@ document.addEventListener('click', async (e) => {
     case 'ideas-done': if (confirm('Alle Regel-Ideen als eingebaut markieren? Sie verschwinden aus der Liste.')) { (data.ruleIdeas || []).forEach((x) => { x.done = true; }); persist(); render(); } break;
     case 'review-rule': runRuleReview(); break;
     case 'reset-coach': if (confirm('Anpassungen aus dem Wochen-Check zurücksetzen?')) { data.coach = null; persist(); render(); } break;
-    case 'new-block': if (confirm('Neuen 5-Wochen-Block ab heute starten?')) { data.block.start = todayISO(); persist(); render(); } break;
+    case 'new-block': if (confirm('Neuen Block ab heute starten?')) { data.block = { start: todayISO(), n: blockInfo(data).block + 1 }; clearCaches(); persist(); render(); } break;
     case 'export': exportJSON(data).then((ok) => { if (!ok) return; data.settings.lastBackup = todayISO(); delete data.settings.backupSnooze; persist(); render(); toast('Backup gesichert.'); }); break;
     case 'backup-later': data.settings.backupSnooze = todayISO(); persist(); render(); break;
     case 'wipe': if (confirm('Wirklich ALLE Daten löschen? Das kann nicht rückgängig gemacht werden.') && confirm('Sicher? Vorher Backup exportiert?')) { const key = data.settings.apiKey; localStorage.clear(); data = load(); data.settings.apiKey = key; persist(); render(); } break;
@@ -2005,7 +2006,7 @@ document.addEventListener('change', async (e) => {
   }
   if (t.id === 'ex-select') { progressEx = t.value; render(); }
   if (t.id === 'import-file' && t.files[0]) {
-    try { data = await importJSON(t.files[0], data); persist(); toast('Backup importiert.'); render(); }
+    try { data = await importJSON(t.files[0], data); clearCaches(); persist(); toast('Backup importiert.'); render(); }
     catch (err) { toast(err.message || 'Import fehlgeschlagen.'); }
   }
 });

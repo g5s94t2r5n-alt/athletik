@@ -97,7 +97,7 @@ function reviewParts(data) {
     `Datum: ${todayISO()}`,
     `Athlet: ${p.sex || "Geschlecht k. A."}, ${p.age} Jahre, ${p.weight} kg, Kraftniveau: ${levelOf(p).name} (${levelHint(levelOf(p), p.sex)}).${(p.zones || []).length ? ` Dauerhafte Problemzonen: ${p.zones.map((z) => PAIN_NAME[z]).join(', ')}.` : ''}`,
     (() => { const g = goalOf(data); const dtr = daysToRace(data); return `Trainingsziel: ${g.name}. ${g.prompt}${dtr !== null ? ` Wettkampf in ${dtr} Tagen.` : ''}`; })(),
-    `Trainingstage pro Woche (geplant): ${p.days}. Block-Woche ${block.week} von 5${block.deload ? ' (Deload)' : ''}.`,
+    `Trainingstage pro Woche (geplant): ${p.days}. Block-Woche ${block.week}${block.deload ? ' (Deload)' : block.deloadNext ? ' (nächste Woche Deload)' : ''}; Deload nur nach 4 belasteten Wochen in Folge (bisher ${block.loadWeeks}).`,
     (() => {
       // Nachgetragene Trainings zählen als Einheiten; Läufe aus dem Plan stecken schon in den Plan-Einheiten
       const days = (d) => (new Date(todayISO()) - new Date(d)) / 86400000;

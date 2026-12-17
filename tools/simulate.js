@@ -435,3 +435,48 @@ export function complaintBattery() {
   }
   return out;
 }
+
+// ---------- Deload nur nach belasteten Wochen ----------
+// Verläufe mit 4 Plan-Tagen pro Woche: wann kommt der Deload, wann beginnt ein neuer Block?
+export function deloadBattery() {
+  const S = '2026-01-05';
+  const at = (w, d = 0) => st.todayISO(new RealDate(new RealDate(S + 'T12:00:00').getTime() + ((w - 1) * 7 + d) * 86400000));
+  const mk = (perWeek, opts = {}) => {
+    const sessions = []; const activities = [];
+    perWeek.forEach((n, i) => {
+      for (let k = 0; k < n; k++) {
+        const sets = opts.half ? [{ r: '8', done: true }, { r: '', done: false }] : [];
+        sessions.push({ id: `s${i}-${k}`, date: at(i + 1, k), template: 'UK_A', blocks: sets.length ? [{ type: 'strength', items: [{ exId: 'back_squat', sets }] }] : [] });
+      }
+      for (let k = 0; k < ((opts.acts || [])[i] || 0); k++) activities.push({ id: `a${i}-${k}`, type: 'hiit', date: at(i + 1, 5), minutes: 45, intensity: 'hart' });
+    });
+    return { block: { start: S, n: 0 }, profile: { days: 4 }, sessions, activities, coach: opts.coach || null };
+  };
+  const bi = (d, w) => { eng.clearCaches(); return eng.blockInfo(d, at(w, 2)); };
+  const out = [];
+  const check = (ok, text) => out.push({ ok: !!ok, text });
+  let d = mk([4, 4, 4, 4]);
+  check(bi(d, 5).deload && bi(d, 4).deloadNext && bi(d, 6).week === 1 && bi(d, 6).block === 1, 'Voll trainiert: Deload in Woche 5, danach neuer Block');
+  d = mk([4, 0, 4, 4, 4, 4]);
+  check(!bi(d, 5).deload && !bi(d, 6).deload && bi(d, 7).deload && bi(d, 6).deloadNext, 'Urlaubswoche 2: kein Deload in Woche 5/6, erst nach 4 belasteten Wochen (Woche 7)');
+  d = mk([4, 4, 4, 0]);
+  check(!bi(d, 5).deload && bi(d, 5).week === 5 && !bi(d, 4).deload, 'Krank in Woche 4: kein Deload in Woche 5');
+  d = mk([2, 3, 2, 3, 2, 3, 2, 3, 2]);
+  check([5, 6, 7, 8].every((w) => !bi(d, w).deload) && bi(d, 9).week === 1 && bi(d, 9).block === 1 && !bi(d, 9).deload, 'Dauerhaft ~60 %: kein Deload, nach 8 Wochen neuer Block ohne Deload');
+  d = mk([2, 2, 2, 2], { acts: [2, 2, 2, 2] });
+  check(bi(d, 5).deload, 'Ausgefallene Einheiten durch harte nachgetragene Trainings ersetzt: Deload in Woche 5');
+  d = mk([4, 4, 4, 4], { half: true });
+  check(!bi(d, 5).deload, 'Einheiten nur zur Hälfte erledigt: kein Deload');
+  d = mk([4, 4], { coach: { deloadUntil: at(3, 6) } });
+  check(bi(d, 3).deload && bi(d, 3).forced && !bi(d, 3).deloadNext, 'Deload vom Wochen-Check gilt sofort');
+  d = mk([4, 4, 4, 4, 4, 4]);
+  d.sessions.filter((s) => s.date >= at(2) && s.date < at(3)).forEach((s) => { s.deload = true; });
+  check(!bi(d, 5).deload && !bi(d, 6).deload && bi(d, 7).deload, 'Vorgezogener Deload in Woche 2 zählt als Erholung: nächster Deload erst nach 4 weiteren Wochen');
+  // Umstellung bestehender Daten: Woche und Block bleiben gleich
+  const old = st.normalize({ block: { start: st.todayISO(new RealDate(RealDate.now() - 80 * 86400000)) }, sessions: [], profile: { days: 4 } });
+  eng.clearCaches();
+  const nb = eng.blockInfo(old);
+  check(old.block.n === 2 && nb.block === 2 && nb.week === 2, `Umstellung: Block ${nb.block}, Woche ${nb.week} (vorher Block 2, Woche 2)`);
+  eng.clearCaches();
+  return out;
+}

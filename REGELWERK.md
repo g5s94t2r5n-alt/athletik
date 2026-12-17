@@ -21,7 +21,7 @@ Die Regeln sind Vereinfachungen der Studienlage (Stand Ende 2026). Sie ersetzen 
 | Pausen | Grundübungen 2–3 min, Isolation 60–90 s | Schoenfeld et al. 2016 (längere Satzpausen) |
 | Übungsauswahl | Übungen mit Belastung in gedehnter Position bevorzugen (z. B. RDL, Schrägbankdrücken, Overhead-Trizeps, Beinbeuger sitzend) | Maeo et al. 2021/2023 (Training bei langer Muskellänge) |
 | Progression | Doppelte Progression (siehe Abschnitt 4) | Gängige Praxis, deckt sich mit Progressive Overload |
-| Deload | Nach 4 Belastungswochen 1 Woche mit ~50 % Volumen und ~10 % weniger Gewicht, früher bei Leistungsabfall | Bell et al. 2023 (Delphi-Konsens zum Deloading) |
+| Deload | 1 Woche mit ~50 % Volumen und ~10 % weniger Gewicht – nur nach 4 wirklich belasteten Wochen in Folge (siehe Block-Periodisierung), früher bei Leistungsabfall | Bell et al. 2023 (Delphi-Konsens zum Deloading: Deload nach Bedarf statt starr) |
 
 ## 2. Athletik (Schnellkraft, Ausdauer, Mobilität)
 
@@ -78,7 +78,7 @@ Die Datenbank umfasst 309 Übungen. Jeder Platz einer Einheit (z. B. „horizont
 
 | Ziel | Abwechslung | Warum |
 |---|---|---|
-| Muskelaufbau, Fitness, Abnehmen | Ergänzungs- und Isolationsübungen wechseln mit jedem neuen 5-Wochen-Block zur nächsten der drei passendsten Varianten. Die Hauptübungen bleiben gleich, der Ausdauer-Finisher wechselt reihum. | Geplanter, moderater Wechsel trifft mehr Muskelanteile (Fonseca 2014; Kassiano 2022). Abwechslung hält außerdem die Motivation hoch. Ständiger Wechsel würde den messbaren Fortschritt bremsen. |
+| Muskelaufbau, Fitness, Abnehmen | Ergänzungs- und Isolationsübungen wechseln mit jedem neuen Block (meist 5 Wochen) zur nächsten der drei passendsten Varianten. Die Hauptübungen bleiben gleich, der Ausdauer-Finisher wechselt reihum. | Geplanter, moderater Wechsel trifft mehr Muskelanteile (Fonseca 2014; Kassiano 2022). Abwechslung hält außerdem die Motivation hoch. Ständiger Wechsel würde den messbaren Fortschritt bremsen. |
 | Kraftaufbau | Grundübungen bleiben. Stagniert Kniebeuge, Bankdrücken oder Kreuzheben, kommt für den Rest des Blocks eine nahe Variante (Pausen-Kniebeuge, Bankdrücken mit Pause, Defizit-Kreuzheben), danach geht es zurück zur Grundübung. Die Ergänzungsübungen wechseln je Block. | Kraft ist sehr bewegungsspezifisch, deshalb nur nahe Varianten und nur kurz (Kassiano 2022). |
 | Ausdauer, Marathon | Keine Rotation, dafür läuferspezifische Übungen statt Bodybuilding-Isolation: Waden sitzend/Soleus statt Bizeps, Hüftabduktoren statt Seitheben, Einbeinstand statt Brust-Fliegende, Rumpf/Copenhagen statt Trizeps, einbeinige Sprünge (Hops, Bounding, Pogo) statt Medizinball-Würfe. Die Waden bleiben auch in Kurzeinheiten drin. Neu im Laufplan: Bergintervalle. | Kraft- und Sprungtraining verbessert die Laufökonomie (Blagrove 2018; Balsalobre-Fernández 2016; Saunders 2006), Bergintervalle ebenso (Barnes 2013). Hüft- und Wadenkraft sind zentral bei Knie- und Achillessehnen-Beschwerden (Crossley 2016; Neal 2024). Vertraute Übungen bedeuten weniger Muskelkater vor den Läufen (Repeated-Bout-Effekt, McHugh 2003). |
 | HYROX | Keine Rotation. Tragen (Farmer's Walk, Suitcase Carry) statt Brust-Isolation, Hüftabduktoren statt Seitheben, Swing und Weitsprung zuerst. Ohne Spezialgeräte kommen Ersatzstationen mit gleichem Bewegungsmuster: Band-Ski-Zug, Wand-Schieben mit Bärengang, Band-Rudern mit Rückwärtsgehen, Kettlebell-Swings, Kettlebell- oder Kurzhantel-Thrusters statt Wall Balls. | Wettkampfspezifisch trainieren, auch zu Hause. |
@@ -214,7 +214,7 @@ Das Ziel legt fest, welche Einheiten in einer Woche vorkommen (bei z. B. 4 Tagen
 | Muskelaufbau & Athletik | 2× Unterkörper, 2× Oberkörper | 70/30, Ausdauer-Finisher, Volumen je nach Häufigkeit (2× pro Woche: 10–16 Sätze, 3×: 10–20) |
 | Kraftaufbau | 2× Unterkörper, 2× Oberkörper | Grundübungen 3–6 Wdh. (Ergänzung 5–8), 2,5–3,5 min Pause, kein Finisher |
 | Ausdauer aufbauen | 2 × Lauf, 2 × Ganzkörper | Polarisiert, Kraft mit ~65 % Volumen zum Erhalt |
-| Marathon-Vorbereitung | 3 × Lauf, 1 × Ganzkörper | Wöchentlicher langer Lauf (auch im Deload, dann kürzer), Tempo/Intervalle, Kraft kurz (~60 % Volumen); Tapering in den letzten 14 Tagen (−30 % Volumen, kein langer Lauf ab 10 Tagen, nur locker ab 3 Tagen) |
+| Marathon-Vorbereitung | 3 × Lauf, 1 × Ganzkörper | Wöchentlicher langer Lauf (auch im Deload, dann kürzer), Tempo/Intervalle, Kraft kurz (~60 % Volumen); Tapering in den letzten 14 Tagen (−30 % Volumen, kein langer Lauf ab 10 Tagen, auch dann höchstens 1 harter Lauf pro Woche, nur locker ab 3 Tagen) |
 | HYROX | 2 × Ganzkörper, 1 × Lauf, 1 × HYROX | HYROX-Einheit: 1-km-Läufe im Wechsel mit Stationen (Compromised Running), alle 8 Stationen rotieren (ohne Spezialgeräte als Ersatzstationen, s. „Übungsdatenbank & Abwechslung“), Kraft ~70 % Volumen, Tapering vor dem Wettkampf |
 | Allgemeine Fitness | 3 × Ganzkörper, 1 × Lauf | Moderates Volumen (~90 %, Ziel ≥ 6 Sätze/Muskel), Läufe abwechselnd locker und fordernd |
 | Sportartspezifisch | je nach Saisonphase (s. u.) | Sportart (Fußball, Handball, Basketball, Volleyball, Tennis/Padel), Saisonphase und optional fester Spieltag |
@@ -309,7 +309,16 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
 - **Stagnation:** Bleibt das geschätzte 1RM über 3 Einheiten derselben Übung
   gleich oder sinkt, schlägt die App eine Variante vor.
 - **Block-Periodisierung:** Woche 1–4 Belastung, das Volumen steigt von Woche zu Woche
-  (+1 Satz bei den Hauptübungen ab Woche 3). Woche 5 ist der Deload.
+  (+1 Satz bei den Hauptübungen ab Woche 3, bei den Ergänzungsübungen ab Woche 4). Der Deload kommt nicht
+  automatisch in Woche 5, sondern nur, wenn die letzten 4 Wochen wirklich belastet waren: jede Woche mind. die
+  Hälfte der geplanten Einheiten und die 4 Wochen zusammen mind. 75 %. Gezählt wird in Einheiten: Plan-Einheit
+  = Anteil der erledigten Sätze (Lauf ohne Sätze = 1), nachgetragene Trainings hart 1, mittel 0,5 (ab 45 min 1),
+  leicht 0; Deload-Einheiten 0. Wurde weniger trainiert (Urlaub, Krankheit, Ausfälle), war das schon Erholung –
+  dann geht es normal weiter (Woche 5, 6 …), bis 4 belastete Wochen in Folge erreicht sind. Ein vorgezogener
+  Deload aus dem Wochen-Check zählt ebenso als Erholung. Entschieden wird zu Beginn jeder Woche aus den
+  abgeschlossenen Wochen. Spätestens nach 8 Wochen ohne Deload beginnt ein neuer Block (Übungswechsel), dann
+  ohne Deload. Nach dem Deload beginnt der nächste Block. Unter Mehr → Trainingsblock steht, wie viele
+  belastete Wochen schon erreicht sind.
 - **Befinden heute:** Vor dem Training „Fit / Normal / Müde“. Müde → 1 Satz weniger pro Übung,
   weniger Sprünge, kein Finisher, Lauf nur locker; fit → Hauptübungen +1 Satz (nicht im Deload).
   Das ist eine einfache Form der Autoregulation per Selbsteinschätzung.
@@ -346,7 +355,7 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
     normalen Satz aus weiter, nicht vom reduzierten Deload-Gewicht. Der Median statt des Bestwerts verhindert Fehlalarme durch einen einzelnen
     starken Tag (Tagesform, Übungsreihenfolge, Satzzahl).
   - Ermüdung: Leistung bei ≥ 2 Übungen um ≥ 5 % gesunken oder mehrfach viele Sätze unter dem
-    Wdh.-Ziel → 6 Tage Deload. In Block-Woche 4 folgt der Deload ohnehin (Hinweis: nicht auslassen). Direkt
+    Wdh.-Ziel → 6 Tage Deload. Ist der Deload nächste Woche ohnehin fällig, wird er nicht vorgezogen (Hinweis: nicht auslassen). Direkt
     nach einem Deload (≤ 10 Tage) kein zweiter, sondern 2 Wochen je 2 Sätze weniger für die großen Muskeln und
     der Hinweis, Schlaf, Essen, Stress und Infekte zu prüfen. Im Tapering vor einem Wettkampf kein Deload.
   - Zuletzt schon angepasst: Liegt ein Muskel trotz ±2 aus einem früheren Check (≥ 5 Tage her) weiter

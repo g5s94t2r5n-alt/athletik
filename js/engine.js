@@ -324,16 +324,71 @@ function refreshStretches(data, session, equip) {
   return session;
 }
 
-export const BLOCK_WEEKS = 5; // 4 Belastung + 1 Deload
+export const BLOCK_WEEKS = 5; // Standard: 4 Belastungswochen + 1 Deload
+const LOAD_WEEKS = 4; // Deload frühestens nach 4 belasteten Wochen in Folge
+const MAX_BLOCK_WEEKS = 8; // spätestens danach neuer Block (Übungswechsel) – ohne Deload, wenn die Belastung fehlte
+const WEEK_MIN = 0.5; // Woche zählt als belastet ab der Hälfte der geplanten Einheiten …
+const BLOCK_MIN = 0.75; // … und die 4 Wochen zusammen ab 75 %
+const addDaysISO = (iso, n) => todayISO(new Date(new Date(iso + 'T12:00:00').getTime() + n * 86400000));
 
 // ---------- Block / Periodisierung ----------
+// Deload nach Bedarf statt starr in Woche 5 (Bell et al. 2023): Er kommt erst, wenn die letzten 4 Wochen
+// wirklich belastet waren. Wurde weniger trainiert (Urlaub, Krankheit, Ausfälle), war das schon Erholung –
+// dann geht es normal weiter, bis 4 belastete Wochen in Folge erreicht sind. Belastung in „Einheiten“:
+// Plan-Einheit = Anteil der erledigten Sätze (ohne Sätze, z. B. Lauf: 1), Deload-Einheiten 0; nachgetragene
+// Trainings: hart 1, mittel 0,5 (ab 45 min 1), leicht 0. Entschieden wird zu Beginn jeder Woche.
+function unitsOf(s) {
+  if (s.deload) return 0;
+  let tot = 0; let done = 0;
+  for (const b of s.blocks || []) for (const it of b.items || []) for (const st of it.sets || []) { tot++; if (st.done || Number(st.r) > 0) done++; }
+  return tot ? Math.min(1, done / tot) : 1;
+}
+const actUnits = (a) => (a.intensity === 'hart' ? 1 : a.intensity === 'mittel' ? (Number(a.minutes) >= 45 ? 1 : 0.5) : 0);
+let blockCache = { key: '', val: null };
+
 export function blockInfo(data, date = todayISO()) {
-  let diff = daysBetween(data.block.start, date);
-  if (diff < 0) diff = 0;
-  const week = (Math.floor(diff / 7) % BLOCK_WEEKS) + 1;
-  const forced = data.coach && data.coach.deloadUntil && data.coach.deloadUntil >= date;
-  // block = laufende Nummer des 5-Wochen-Blocks (für den Übungswechsel je Block)
-  return { week, block: Math.floor(diff / 7 / BLOCK_WEEKS), deload: week === BLOCK_WEEKS || !!forced, forced: !!forced };
+  const b = data.block || {};
+  const start = b.start || date;
+  const n0 = b.n || 0;
+  const forced = !!(data.coach && data.coach.deloadUntil && data.coach.deloadUntil >= date);
+  const diff = daysBetween(start, date);
+  if (diff < 0) {
+    // vor dem aktuellen Block (ältere Einträge): bisheriges festes 5-Wochen-Raster
+    const dl = Math.max(0, daysBetween(addDaysISO(start, -n0 * BLOCK_WEEKS * 7), date));
+    const week = (Math.floor(dl / 7) % BLOCK_WEEKS) + 1;
+    return { week, block: Math.floor(dl / 7 / BLOCK_WEEKS), deload: week === BLOCK_WEEKS || forced, forced, deloadNext: false, loadWeeks: 0, start };
+  }
+  const days = Math.max(1, Number(data.profile && data.profile.days) || 4);
+  const last = data.sessions[data.sessions.length - 1];
+  const acts = data.activities || [];
+  const key = [start, n0, date, days, data.sessions.length, last ? last.id + (last.deload ? 'd' : '') : '', acts.length].join('|');
+  let res = blockCache.key === key ? blockCache.val : null;
+  if (!res) {
+    const nW = Math.floor(diff / 7);
+    // Belastung je Woche seit Blockstart (nachgetragenes Krafttraining zählt über den Eintrag unter Training)
+    const load = Array(nW + 1).fill(0);
+    const idx = (d) => { const x = daysBetween(start, d); return x >= 0 && x < nW * 7 ? Math.floor(x / 7) : -1; };
+    for (const s of data.sessions) { if (s.logged) continue; const i = idx(s.date); if (i >= 0) load[i] += unitsOf(s); }
+    for (const a of acts) { const i = idx(a.date); if (i >= 0) load[i] += actUnits(a); }
+    const due = (wk, good, loads) => wk > LOAD_WEEKS && good >= LOAD_WEEKS && loads.slice(-LOAD_WEEKS).reduce((s, x) => s + x, 0) >= BLOCK_MIN * LOAD_WEEKS * days;
+    let blk = n0; let wk = 1; let good = 0; let loads = []; let bStart = start;
+    for (let i = 0; i <= nW; i++) {
+      const ws = addDaysISO(start, 7 * i);
+      const deload = due(wk, good, loads);
+      if (!deload && wk > MAX_BLOCK_WEEKS) { blk++; wk = 1; good = 0; loads = []; bStart = ws; }
+      if (i === nW) {
+        // Prognose: nächste Woche Deload, wenn diese Woche wie geplant läuft
+        const deloadNext = !deload && due(wk + 1, good + 1, [...loads, days]);
+        res = { week: wk, block: blk, deload, deloadNext, loadWeeks: good, start: bStart };
+        break;
+      }
+      if (deload) { blk++; wk = 1; good = 0; loads = []; bStart = addDaysISO(ws, 7); continue; }
+      loads.push(load[i]); good = load[i] >= WEEK_MIN * days ? good + 1 : 0; wk++;
+    }
+    blockCache = { key, val: res };
+  }
+  // block = laufende Nummer des Blocks (für den Übungswechsel je Block)
+  return { ...res, deload: res.deload || forced, deloadNext: res.deloadNext && !forced, forced };
 }
 
 // ---------- Empfehlung der nächsten Einheit ----------
@@ -589,7 +644,7 @@ function bestE1rms(data) {
   bestCache = { key, map };
   return map;
 }
-export function clearCaches() { bestCache = { key: '', map: {} }; }
+export function clearCaches() { bestCache = { key: '', map: {} }; blockCache = { key: '', val: null }; }
 
 function profileFactor(data, region) {
   const level = levelOf(data.profile).factor;
@@ -850,7 +905,7 @@ export function alternatives(exId, equip, usedIds) {
 function setsFor(slotDef, week, deload, adj) {
   let s = slotDef.sets;
   if (slotDef.main && week >= 3) s += 1;
-  else if (!slotDef.main && week === 4 && s >= 3) s += 1;
+  else if (!slotDef.main && week >= 4 && s >= 3) s += 1;
   s += adj;
   if (deload) s = Math.ceil(s / 2);
   return Math.min(6, Math.max(1, s));
@@ -1487,11 +1542,11 @@ export function autoRunType(data) {
   const runsWeek = recentActivities(data, 7).filter((a) => a.type === 'jogging' && a.runType !== 'hx_runs').length;
   if (runTarget && runsWeek >= runTarget) return { id: 'run_easy', why: `Wochenziel (${runTarget} ${runTarget === 1 ? 'Lauf' : 'Läufe'}) schon erreicht – heute nur locker.` };
   // Polarisiert (Ausdauer, Marathon): höchstens 1 harter Lauf in 7 Tagen (ab 4 Läufen pro Woche 2), der Rest
-  // locker oder lang – etwa 80/20 (Stöggl & Sperlich 2014)
-  if (['endurance', 'marathon'].includes(goal.id) && !(dtr !== null && dtr <= 10)) {
+  // locker oder lang – etwa 80/20 (Stöggl & Sperlich 2014). Gilt auch im Tapering (dann ohne langen Lauf).
+  if (['endurance', 'marathon'].includes(goal.id)) {
     const hardWeek = runs.filter((r) => daysBetween(r.date, todayISO()) < 7 && RUN_INTENSITY[r.runType] === 'hart').length;
     if (hardWeek >= (runTarget >= 4 ? 2 : 1)) {
-      const longDue = goal.longRun && !runs.some((r) => r.runType === 'run_long' && daysBetween(r.date, todayISO()) < 6);
+      const longDue = goal.longRun && !(dtr !== null && dtr <= 10) && !runs.some((r) => r.runType === 'run_long' && daysBetween(r.date, todayISO()) < 6);
       return longDue ? { id: 'run_long', why: 'Langer Lauf dieser Woche steht noch aus.' } : { id: 'run_easy', why: 'Diese Woche gab es schon einen harten Lauf – polarisiert heißt: der Rest locker.' };
     }
   }
@@ -1954,7 +2009,7 @@ export function ruleReview(data, date = todayISO()) {
   const sess14 = data.sessions.filter((s) => age(s.date) >= 0 && age(s.date) < 14);
   const acts7 = (data.activities || []).filter((a) => age(a.date) >= 0 && age(a.date) < 7);
   const acts14 = (data.activities || []).filter((a) => age(a.date) >= 0 && age(a.date) < 14);
-  const { week, deload } = blockInfo(data, date);
+  const { deload, deloadNext } = blockInfo(data, date);
   // Trainingspause (≥ 7 Tage ohne Einheit oder nachgetragenes Training), die ins 14-Tage-Fenster reicht: Der
   // Mittelwert würde das Volumen sonst halbieren. Bewertet wird nur die Zeit nach der Pause (ab einer vollen
   // Woche), und es gibt keine Satz-Erhöhung – nach einer Pause erst wieder ins gewohnte Volumen finden.
@@ -2095,19 +2150,19 @@ export function ruleReview(data, date = todayISO()) {
   if (flat.length) add('info', `Stagniert: ${flat.slice(0, 4).join(', ')} – die App wählt dafür automatisch eine Variante.`);
   if (down.length) add('warn', `Leistung gesunken: ${down.slice(0, 4).join(', ')}.`);
 
-  // 4. Ermüdung → Deload (dann keine zusätzlichen Sätze). In Block-Woche 4 folgt der Deload ohnehin; direkt nach
+  // 4. Ermüdung → Deload (dann keine zusätzlichen Sätze). Ist der Deload nächste Woche ohnehin fällig, nicht vorziehen; direkt nach
   // einem Deload kein zweiter, sondern weniger Sätze und Erholung prüfen; im Tapering steuert der Wettkampf
   const hardCount = efforts.filter((e) => e === 'too_hard').length;
   const fatigue = down.length >= 2 || hardCount >= 2;
   const fatigueWhy = down.length >= 2 ? 'Leistung bei mehreren Übungen gesunken' : 'mehrfach viele Sätze unter dem Wdh.-Ziel';
   const recentDeload = data.sessions.some((s) => s.deload && age(s.date) >= 0 && age(s.date) < 10) && !deload;
-  const deloadNow = !deload && week !== 4 && fatigue && !recentDeload && !taper;
+  const deloadNow = !deload && !deloadNext && fatigue && !recentDeload && !taper;
   const dropPlus = () => {
     for (let i = volumeAdjust.length - 1; i >= 0; i--) if (volumeAdjust[i].delta > 0) volumeAdjust.splice(i, 1);
     findings.forEach((f) => { if (f.text.startsWith('Unter dem Zielvolumen')) f.kind = 'info'; });
   };
   if (deloadNow) { dropPlus(); add('warn', `Ermüdungszeichen (${fatigueWhy}) – die nächsten 6 Tage Deload.`); }
-  else if (fatigue && !deload && week === 4 && !taper) { dropPlus(); add('warn', `Ermüdungszeichen (${fatigueWhy}) – nächste Woche ist Deload, genau richtig: nicht auslassen.`); }
+  else if (fatigue && !deload && deloadNext && !taper) { dropPlus(); add('warn', `Ermüdungszeichen (${fatigueWhy}) – nächste Woche ist Deload, genau richtig: nicht auslassen.`); }
   else if (fatigue && recentDeload && !taper) {
     dropPlus();
     ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess'].forEach((m) => {
@@ -2208,7 +2263,7 @@ export function ruleReview(data, date = todayISO()) {
     : postRace ? 'Regenerieren nach dem Wettkampf – locker bewegen, dann neues Ziel setzen.'
     : deloadNow ? 'Erholen: Deload-Woche mit weniger Sätzen und −10 % Gewicht.'
     : fatigue && recentDeload ? 'Erholung zuerst: 2 Wochen weniger Sätze, Schlaf und Essen prüfen.'
-    : fatigue && week === 4 && !deload ? 'Durchhalten bis zum Deload – nächste Woche bewusst leichter.'
+    : fatigue && deloadNext && !deload ? 'Durchhalten bis zum Deload – nächste Woche bewusst leichter.'
     : stale.length ? `Als Nächstes ${staleRegion}: ${stale.map((m) => MUSCLES[m]).join(', ')} hatten über 10 Tage keinen Satz.`
     : pause && !deload ? 'Nach der Pause: wieder ins gewohnte Training finden, Gewichte normal steigern.'
     : lowAttendance && goal.volumeFocus && !deload ? `Kraft-Einheiten einhalten: ${plannedStrength} pro Woche – nachgetragene Trainings ersetzen sie nicht.`
@@ -2224,7 +2279,7 @@ export function ruleReview(data, date = todayISO()) {
   const summary = taper ? 'Wettkampf in Sicht – jetzt zählt Frische mehr als zusätzliches Training.'
     : postRace ? 'Wettkampf geschafft – jetzt erst einmal erholen.'
     : deloadNow ? 'Deine Werte zeigen Ermüdung – Zeit für eine Erholungswoche.'
-    : fatigue && (recentDeload || week === 4) && !deload ? 'Deine Werte zeigen Ermüdung – Erholung hat jetzt Vorrang.'
+    : fatigue && (recentDeload || deloadNext) && !deload ? 'Deine Werte zeigen Ermüdung – Erholung hat jetzt Vorrang.'
     : !regular && !pause ? 'Zuletzt waren es weniger Einheiten als geplant – Regelmäßigkeit bringt jetzt am meisten.'
       : warns ? `Insgesamt solide, mit ${warns === 1 ? 'einem Punkt' : `${warns} Punkten`} zum Nachjustieren.`
         : 'Starke Woche – alles im Zielbereich.';

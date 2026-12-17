@@ -1,7 +1,7 @@
 // Claude als Coach: optionaler KI-Wochen-Check (die Planung läuft komplett ohne KI).
 // Der API-Key bleibt lokal auf dem Gerät und geht nur an api.anthropic.com.
 import { EXERCISES, MUSCLES } from './exercises.js';
-import { blockInfo, aiContext, activitySummary, activityName, PAIN_NAME, ruleReview } from './engine.js';
+import { blockInfo, aiContext, activitySummary, activityName, PAIN_NAME, ruleReview, cardioStimuli } from './engine.js';
 import { todayISO } from './store.js';
 import { goalOf, daysToRace, levelOf, levelHint } from './goals.js';
 
@@ -12,7 +12,7 @@ export class CoachError extends Error {}
 
 const REVIEW_SYSTEM = `Du bist ein evidenzbasierter Kraft-, Ausdauer- und Athletiktrainer und machst den wöchentlichen Check für einen Athleten. Sein Trainingsziel steht in der Nachricht und ist der Maßstab für deine Bewertung (bei Ausdauer-, Marathon- oder HYROX-Zielen zählen Laufumfang, langer Lauf, Intensitätsverteilung und Wettkampfnähe stärker als das Satzvolumen; beim Sportart-Ziel zählen Saisonphase, Teamtraining/Spiele als Last, Erhalt von Kraft und Schnelligkeit und regelmäßige Prävention – in der Saison ist niedriges Satzvolumen gewollt).
 Beurteile anhand der Daten: Wochenvolumen pro Muskel (Zielbereich je Muskel steht in den Trainingsdaten unter zielbereich_saetze_pro_woche; er richtet sich danach, wie oft der Muskel pro Woche trainiert wird – pro Einheit ca. 3–8 harte Sätze), Leistungstrends (geschätztes 1RM), Stagnation, Körpergewicht (für Muskelaufbau ideal ca. +0,25–0,5 % pro Woche, also etwa +1–2 % in 4 Wochen; sehr Fortgeschrittene eher +0,5–1 %) und Trainingsfrequenz.
-Nachgetragene Trainings (HIIT, Joggen, CrossFit, Padel, Yoga …) mit Session-RPE-Last (Minuten × Anstrengung) gehören zur Gesamtbelastung: Sie decken Ausdauer/Athletik ab, können aber Erholung und Kraftleistung kosten. Bewerte, ob Ausdauer (Ziel ca. 2 Reize/Woche) und Mobilität ausreichend abgedeckt sind und ob die Gesamtlast plötzlich stark gestiegen ist.
+Nachgetragene Trainings (HIIT, Joggen, CrossFit, Padel, Yoga …) mit Session-RPE-Last (Minuten × Anstrengung) gehören zur Gesamtbelastung: Sie decken Ausdauer/Athletik ab, können aber Erholung und Kraftleistung kosten. Bewerte, ob Ausdauer (Ziel ca. 2 Reize/Woche) und Mobilität ausreichend abgedeckt sind – die gezählten Reize stehen unter ausdauerreize_7_tage, inkl. Ausdauer-Finisher und Zone-2-Blöcken aus den Plan-Einheiten (ca. 12–30 min geplante Intervalle bzw. Dauerlauf; sie stehen nicht in den Minuten der Aktivitäten) und ob die Gesamtlast plötzlich stark gestiegen ist.
 Gib konkrete Anpassungen:
 - volumeAdjust: Satz-Änderung pro Woche für einzelne Muskelgruppen (−4 bis +4), nur wo sinnvoll, mit kurzer Begründung.
 - deloadNow: true nur bei klaren Ermüdungszeichen (Leistung fällt bei mehreren Übungen).
@@ -105,7 +105,7 @@ function reviewParts(data) {
       const plan = week.filter((s) => !s.logged).length;
       const logged = [...(data.activities || []).filter((a) => days(a.date) >= 0 && days(a.date) < 7), ...week.filter((s) => s.logged)];
       const a = activitySummary(data, 7);
-      return `Einheiten in den letzten 7 Tagen: ${plan + logged.length} insgesamt (${plan} Plan-Einheiten, ${logged.length} nachgetragen) bei ${p.days} geplanten Trainingstagen – nachgetragene Trainings zählen als vollwertige Einheiten. Ausdauer & Sport gesamt (inkl. Läufe aus dem Plan): ${a.minutes} min, sRPE-Last ${a.load}.`;
+      return `Einheiten in den letzten 7 Tagen: ${plan + logged.length} insgesamt (${plan} Plan-Einheiten, ${logged.length} nachgetragen) bei ${p.days} geplanten Trainingstagen – nachgetragene Trainings zählen als vollwertige Einheiten. Ausdauer & Sport gesamt (inkl. Läufe aus dem Plan): ${a.minutes} min, sRPE-Last ${a.load}; dazu Ausdauer-Finisher/Zone 2 aus dem Plan: ca. ${cardioStimuli(data).filter((x) => x.plan).reduce((m, x) => m + x.min, 0)} min.`;
     })(),
     (() => {
       const days = (d) => (new Date(todayISO()) - new Date(d)) / 86400000;

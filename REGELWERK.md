@@ -297,6 +297,11 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
   Wiederholungsbereichs erreicht, steigt das Gewicht beim nächsten Mal
   (Langhantel +2,5 kg, Kurzhantel/Kabel +1–2 kg). Liegst du unter dem unteren Ende,
   bleibt das Gewicht gleich; passiert das zweimal in Folge, sinkt es um ~5 %.
+- **Zu großer Sprung:** Hast du das Gewicht selbst um mehr als 10 % gegenüber der letzten Einheit erhöht
+  und landest dabei unter dem unteren Ende (z. B. Schulterdrücken 50 → 60 kg mit 3 Wdh.), nimmt die App
+  beim nächsten Mal die Mitte zwischen altem und neuem Gewicht (hier 55 kg). Kleine, regelmäßige
+  Steigerungen halten die Sätze im Zielbereich – das bringt auf Dauer mehr als ein großer Sprung.
+  (Regel-Idee aus dem Claude-Check, Dez. 2026.)
 - **Geschätztes 1RM** (Epley-Formel) für jede Übung, das zeigt deinen Trend im Fortschritt-Tab.
 - **Richtwerte in kg** für jede Hantelübung:
   1. Übung schon gemacht → Fortschreibung deiner letzten Gewichte (doppelte Progression, s. o.).
@@ -342,7 +347,11 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
     Schoenfeld et al. 2017). In einer Deload-Woche oder wenn der Check einen Deload auslöst: keine Erhöhung.
   - Trainingspause: Liegen ≥ 7 Tage ohne Einheit oder nachgetragenes Training im 14-Tage-Fenster, zählt der
     Mittelwert nicht. Ist seit der Pause noch keine volle Woche vergangen, wird das Volumen gar nicht bewertet,
-    sonst nur aus den letzten 7 Tagen. Keine Satz-Erhöhung, bis die Pause aus dem Fenster ist.
+    sonst nur aus den letzten 7 Tagen. Keine Satz-Erhöhung, bis die Pause aus dem Fenster ist – außer die
+    Leistung ist schon zurück: seit der Pause ≥ 3 Kraft-Einheiten, das geschätzte 1RM bei ≥ 2 Hauptübungen
+    wieder auf dem Stand von vor der Pause und keine Einheit „zu schwer“. Dann gelten die normalen
+    Erhöhungen (+2 Sätze für Muskeln unter dem Zielbereich). Bis etwa 3 Wochen Pause geht kaum
+    Maximalkraft verloren (Bosquet et al. 2013); eine starre Sperre würde Fortschritt verschenken.
   - Ausgefallene Einheiten: Weniger als 2/3 der geplanten Kraft-Einheiten in 7 Tagen → keine zusätzlichen
     Sätze (das Defizit kommt von den fehlenden Einheiten; mehr Sätze verlängern nur die übrigen). Große
     Muskelgruppen, die seit ≥ 10 Tagen keinen Satz hatten, werden als Befund und Fokus genannt, und die
@@ -380,8 +389,12 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
     polarisiert ≈ 80 % locker). Der Plan selbst setzt bei Ausdauer und Marathon höchstens 1 harten Lauf in
     7 Tagen (ab 4 Läufen pro Woche 2), der Rest locker oder lang.
   - Ausdauerreize (Ziele mit Finisher: Muskelaufbau & Athletik, Fitness, Abnehmen): Ziel 2 in 7 Tagen
-    (Wilson et al. 2012). Gezählt werden erledigte Finisher/Zone-2-Blöcke, Läufe und nachgetragene
-    Ausdauer ab „mittel“ oder ≥ 30 min. Weniger als 2 → Befund und konkreter Vorschlag: 1× Intervalle
+    (Wilson et al. 2012). Gezählt werden erledigte Ausdauer-Finisher und Zone-2-Blöcke aus dem Plan (geplant
+    ca. 12–30 min Intervalle bzw. Dauerlauf) sowie Läufe und nachgetragene Ausdauer mit erfasster Dauer:
+    „mittel“ oder „hart“ ab 20 min, „leicht“ ab 30 min. Box Jumps, Slams und Würfe stehen im
+    Schnellkraft-Block und zählen nicht. Der Befund nennt, welche Einheiten gezählt wurden; der Export für
+    Claude listet sie ebenfalls (die Finisher stehen sonst in keiner Minutenangabe). Weniger als 2 →
+    Befund und konkreter Vorschlag: 1× Intervalle
     (z. B. 4 × 4 min) und/oder 1× 30–40 min Zone 2, je nachdem, was fehlt. Nicht in der Deload-Woche.
   - Sportart: Teamtrainings, Nordic Curls.
   - Abnehmen: Tempo 0,5–1 % pro Woche; zu schnell → ca. 200–300 kcal pro Tag mehr, zu langsam → ca. 200 kcal
@@ -494,9 +507,11 @@ Alle Daten liegen nur auf dem Gerät. „Backup sichern“ (unter Mehr) öffnet 
 - Bell L. et al. (2023). Integrating Deloading into Strength and Physique Sports Training Programmes: An International Delphi Consensus Approach. *Sports Medicine – Open*.
 - Bishop D., Girard O., Mendez-Villanueva A. (2011). Repeated-Sprint Ability – Part II: Recommendations for Training. *Sports Medicine*.
 - Blagrove R.C., Howatson G., Hayes P.R. (2018). Effects of Strength Training on the Physiological Determinants of Middle- and Long-Distance Running Performance: A Systematic Review. *Sports Medicine*.
+- Bosquet L. et al. (2013). Effect of training cessation on muscular performance: A meta-analysis. *Scand J Med Sci Sports*.
 - Buchheit M., Laursen P.B. (2013). High-Intensity Interval Training, Solutions to the Programming Puzzle. Part I & II. *Sports Medicine*.
 - Chen Z., Baker N.A. (2021). Effectiveness of eccentric strengthening in the treatment of lateral elbow tendinopathy: A systematic review with meta-analysis. *J Hand Ther*.
 - Cheung K., Hume P.A., Maxwell L. (2003). Delayed Onset Muscle Soreness: Treatment Strategies and Performance Factors. *Sports Medicine*.
+- Coleman M. et al. (2024). Gaining more from doing less? The effects of a one-week deload period during supervised resistance training on muscular adaptations. *PeerJ*.
 - Crossley K.M. et al. (2016). 2016 Patellofemoral pain consensus statement from the 4th International Patellofemoral Pain Research Retreat, Manchester. Part 2: recommended physical interventions. *Br J Sports Med*.
 - Dos'Santos T. et al. (2019). Effects of a 6-Week Change of Direction Speed and Technique Modification Training Programme on Cutting Performance and Movement Quality in Male Athletes. *Sports (Basel)*.
 - van Dyk N., Behan F.P., Whiteley R. (2019). Including the Nordic hamstring exercise in injury prevention programmes halves the rate of hamstring injuries: a systematic review and meta-analysis of 8459 athletes. *Br J Sports Med*.
@@ -523,6 +538,7 @@ Alle Daten liegen nur auf dem Gerät. „Backup sichern“ (unter Mehr) öffnet 
 - Pelland J. et al. (2024). The Resistance Training Dose Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gain. *SportRxiv (Preprint)*.
 - Refalo M.C. et al. (2023). Influence of Resistance Training Proximity-to-Failure on Skeletal Muscle Hypertrophy. *Sports Medicine*.
 - Robbins D.W. et al. (2010). Agonist–antagonist paired set resistance training: a brief review. *J Strength Cond Res*.
+- Rogerson D. et al. (2024). Deloading Practices in Strength and Physique Sports: A Cross-sectional Survey. *Sports Medicine – Open*.
 - Rønnestad B.R. et al. (2011). In-season strength maintenance training increases well-trained soccer players' performance. *J Strength Cond Res*.
 - Sáez de Villarreal E. et al. (2009). Determining variables of plyometric training for improving vertical jump height performance: a meta-analysis. *J Strength Cond Res*.
 - Saragiotto B.T. et al. (2016). Motor control exercise for chronic non-specific low-back pain. *Cochrane Database Syst Rev*.

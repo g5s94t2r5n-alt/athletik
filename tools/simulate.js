@@ -489,3 +489,48 @@ export function deloadBattery() {
   eng.clearCaches();
   return out;
 }
+
+// ---------- Regel-Ideen aus den Claude-Checks (Dez. 2026) ----------
+export function ruleIdeasBattery() {
+  const out = [];
+  const check = (ok, text) => out.push({ ok: !!ok, text });
+  const ago = (n) => st.todayISO(new RealDate(RealDate.now() - n * 86400000));
+  const base = st.normalize({ sessions: [], activities: [], profile: { days: 4, goal: 'muscle', setup: true } });
+  // Gewichtssprung > 10 % mit Wdh. unter dem Ziel → Mitte zwischen altem und neuem Gewicht
+  const mkS = (d, w, reps) => ({ id: `j${d}${w}`, date: ago(d), template: 'OK_A', blocks: [{ type: 'strength', items: [{ exId: 'bench_press', lo: 6, hi: 10, sets: reps.map((x) => ({ w, r: String(x), done: true })) }] }] });
+  const T = (sessions) => { eng.clearCaches(); return eng.target({ ...base, sessions }, EX.bench_press, 6, 10, false); };
+  let t = T([mkS(7, 50, [8, 8, 8]), mkS(3, 60, [3, 3])]);
+  check(t.w === 55 && t.delta === '−5 kg', `50 → 60 kg mit 3 Wdh.: nächstes Mal ${t.w} kg (${t.delta})`);
+  t = T([mkS(7, 50, [8, 8, 8]), mkS(3, 52.5, [5, 5])]);
+  check(t.w === 52.5, `50 → 52,5 kg (kein großer Sprung) mit 5 Wdh.: bleibt ${t.w} kg`);
+  t = T([mkS(7, 50, [8, 8, 8]), mkS(3, 60, [7, 6])]);
+  check(t.w === 60, `50 → 60 kg mit 7/6 Wdh. (im Ziel): bleibt ${t.w} kg`);
+  // Ausdauerreize: nur echte Ausdauer mit Dauer, Schnellkraft zählt nicht
+  const d1 = { ...base, sessions: [
+    { id: 'c1', date: ago(2), template: 'UK_A', blocks: [{ type: 'power', items: [{ exId: 'box_jump', done: true, sets: [{ r: '5', done: true }] }] }, { type: 'conditioning', items: [{ exId: 'kb_emom', done: true, sets: [] }] }] },
+    { id: 'c2', date: ago(4), template: 'OK_A', blocks: [{ type: 'conditioning', items: [{ exId: 'bike_sprints', done: false, sets: [] }] }] },
+  ], activities: [
+    { id: 'a1', type: 'cycling', date: ago(1), minutes: 15, intensity: 'mittel' },
+    { id: 'a2', type: 'cycling', date: ago(3), minutes: 25, intensity: 'mittel' },
+    { id: 'a3', type: 'hiit', date: ago(5), minutes: '', intensity: 'hart' },
+    { id: 'a4', type: 'cycling', date: ago(6), minutes: 25, intensity: 'leicht' },
+  ] };
+  const cs = eng.cardioStimuli(d1).map((x) => x.name);
+  check(cs.length === 2 && cs.includes('Radfahren') && !cs.includes('Box Jumps'), `Ausdauerreize: ${cs.join(', ')} (nicht: Box Jumps, offener Finisher, Rad 15 min, HIIT ohne Dauer, lockeres Rad 25 min)`);
+  check((eng.aiContext(d1).ausdauerreize_7_tage || []).some((x) => x.quelle), 'Export für Claude enthält die Finisher aus dem Plan');
+  // Nach einer Pause: Leistung wieder da → Sperre aufgehoben, Muskeln unter dem Ziel +2
+  const lift = (id, w, n = 2) => ({ exId: id, main: true, lo: 6, hi: 10, sets: Array.from({ length: n }, () => ({ w, r: '8', done: true })) });
+  const sess = (d, f, effort = 'ok') => ({ id: `p${d}`, date: ago(d), template: d % 2 ? 'OK_A' : 'UK_A', autoEffort: effort,
+    blocks: [{ type: 'strength', items: [lift('bench_press', 80 * f), lift('back_squat', 100 * f), lift('bb_row', 70 * f)] }] });
+  const pauseData = (f, effort) => ({ ...st.normalize({ sessions: [], activities: [], profile: { days: 3, goal: 'muscle', setup: true, duration: 90 } }),
+    sessions: [24, 22, 20, 9, 6, 4, 2].map((d) => sess(d, d < 10 ? f : 1, d === 2 ? effort : 'ok')) });
+  const rp = (f, effort = 'ok') => { eng.clearCaches(); const r = eng.ruleReview(pauseData(f, effort), ago(0)); return { txt: r.findings.map((x) => x.text).join(' '), plus: r.volumeAdjust.filter((v) => v.delta > 0) }; };
+  let pr = rp(1);
+  check(/wieder auf dem Stand/.test(pr.txt) && pr.plus.length > 0 && pr.plus.every((v) => v.delta === 2), `Pause, Leistung zurück: Sperre aufgehoben, ${pr.plus.map((v) => `${v.muscle} +${v.delta}`).join(', ') || 'keine Erhöhung'}`);
+  pr = rp(0.9);
+  check(/noch keine Satz-Erhöhung/.test(pr.txt) && !pr.plus.length, 'Pause, Leistung 10 % unter vorher: Sperre bleibt');
+  pr = rp(1, 'too_hard');
+  check(!/wieder auf dem Stand/.test(pr.txt) && !pr.plus.length, 'Pause, Leistung zurück, aber zu schwer: Sperre bleibt');
+  eng.clearCaches();
+  return out;
+}

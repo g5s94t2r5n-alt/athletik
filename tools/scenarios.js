@@ -187,7 +187,7 @@ export function evaluateScenario(res) {
     if (perf === 'progress' && perfPrev === 'progress' && perfPrev2 === 'progress' && !vac14 && (has(/Leistung gesunken/) || r.deloadNow)) bad('Fehlalarm Leistungsabfall', c, r.findings.filter((f) => /gesunken|Ermüdung/.test(f.text)).map((f) => f.text).join(' | '));
     const hard7 = (c.efforts.match(/too_hard/g) || []).length;
     if (perf === 'fatigue' && perfPrev === 'fatigue' && hard7 >= 2 && !c.deload && !taper && !r.deloadNow && !has(/Ermüdung/)) bad('Ermüdung übersehen', c, `Anstr. ${c.efforts}`);
-    if (plus.length && (c.deload || r.deloadNow || taper || has(/Ermüdung/) || vac14)) bad('Erhöhung trotz Sperre', c, `${c.adj} | deload ${c.deload} taper ${taper} vac ${vac14}`);
+    if (plus.length && (c.deload || r.deloadNow || taper || has(/Ermüdung/) || (vac14 && !has(/wieder auf dem Stand/)))) bad('Erhöhung trotz Sperre', c, `${c.adj} | deload ${c.deload} taper ${taper} vac ${vac14}`);
     if (taper && !has(/Wettkampf|Tapering/)) bad('Tapering-Hinweis fehlt', c, `dtr ${dtr}`);
     if (taper && r.deloadNow) bad('Deload im Tapering', c, `dtr ${dtr}`);
     if (!res.volumeFocus && (has(/Zielvolumen/) || plus.length)) bad('Volumen-Bewertung bei Erhalt-Ziel', c, c.adj);

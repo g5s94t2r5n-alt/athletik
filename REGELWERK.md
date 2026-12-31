@@ -38,8 +38,9 @@ Die Regeln sind Vereinfachungen der Studienlage (Stand Ende 2026). Sie ersetzen 
 |---|---|
 | Last jeder Einheit = Minuten × Anstrengung (leicht 3 / mittel 5 / hart 8) | Session-RPE-Methode, Foster et al. 2001 |
 | Hartes Ausdauertraining (oder ≥ 45 min mittel) in den letzten 48 h → kein Ausdauer-Finisher | Interferenz Ausdauer ↔ Explosivkraft, Schumann et al. 2022 |
-| Schon ≥ 2 Ausdauer-Reize in dieser Woche → kein Finisher nötig | Ziel ~2 Reize/Woche (s. o.) |
+| Schon ≥ 2 nachgetragene Ausdauer-Reize (mittel/hart, ab 20 min) in dieser Woche → kein Finisher nötig | Ziel ~2 Reize/Woche (s. o.) |
 | Weniger als 2 Ausdauer-Reize in den letzten 6 Tagen (Ziele mit Finisher, Einheiten ab 45 min) → kurzer Finisher bleibt auch bei knapper Zeit, dafür fällt eher eine Ergänzungsübung weg | Ziel ~2 Reize/Woche (s. o.) |
+| Mindestens 2 Ausdauereinheiten (ab 20 min) in 14 Tagen und keine davon locker → die nächste locker (30–45 min Zone 2, beim Marathon der lange Lauf), bis dahin keine Intervalle und kein Finisher. Zone-2-Blöcke und lange Läufe zählen als locker. Nicht beim Sportart-Ziel und nicht im Tapering | Überwiegend lockeres Ausdauertraining, Stöggl & Sperlich 2014 |
 | Harte Beinbelastung (HIIT, Joggen, CrossFit, Padel, Teamsport) in den letzten 48 h → 1 Sprung-Satz weniger | Ermüdung mindert Sprungqualität; Plyometrie braucht Frische |
 | Der Wochen-Check (Regel-Logik, optional Claude) bewertet die Gesamtlast der letzten 14 Tage | – |
 
@@ -218,7 +219,7 @@ Das Ziel legt fest, welche Einheiten in einer Woche vorkommen (bei z. B. 4 Tagen
 | HYROX | 2 × Ganzkörper, 1 × Lauf, 1 × HYROX | HYROX-Einheit: 1-km-Läufe im Wechsel mit Stationen (Compromised Running), alle 8 Stationen rotieren (ohne Spezialgeräte als Ersatzstationen, s. „Übungsdatenbank & Abwechslung“), Kraft ~70 % Volumen, Tapering vor dem Wettkampf |
 | Allgemeine Fitness | 3 × Ganzkörper, 1 × Lauf | Moderates Volumen (~90 %, Ziel ≥ 6 Sätze/Muskel), Läufe abwechselnd locker und fordernd |
 | Sportartspezifisch | je nach Saisonphase (s. u.) | Sportart (Fußball, Handball, Basketball, Volleyball, Tennis/Padel), Saisonphase und optional fester Spieltag |
-| Abnehmen | 3 × Ganzkörper, 1 × Lauf | Krafttraining bleibt (Muskelerhalt im Kaloriendefizit, ~85 % Volumen), Läufe überwiegend locker + Intervalle, Finisher; optionales Zielgewicht, angestrebtes Tempo 0,5–1 % Körpergewicht pro Woche (Anzeige im Fortschritt), Hinweise zu Alltagsbewegung und Protein (1,6–2,2 g/kg) über Claude |
+| Abnehmen | 3 × Ganzkörper, 1 × Lauf | Krafttraining bleibt (Muskelerhalt im Kaloriendefizit, ~85 % Volumen), Läufe überwiegend locker + Intervalle, Finisher; optionales Zielgewicht, angestrebtes Tempo 0,5–1 % Körpergewicht pro Woche (Anzeige im Fortschritt), Hinweise zu Alltagsbewegung und Protein (1,6–2,2 g/kg) im Wochen-Check |
 
 Hinweise: Bei 5 Tagen ergänzt ein Athletiktag den Plan, damit die 48-h-Regel einhaltbar bleibt. Bei 6 Tagen gibt es für Muskel- und Kraftaufbau Unter- und Oberkörper je 3× (im Wechsel, jede Region alle 48 h) mit ca. ¾ der Sätze pro Einheit – so kommt jeder Muskel 3× pro Woche dran und mehr Wochenvolumen ist sinnvoll möglich. Die anderen Ziele behalten bei 6 Tagen Athletik-, Lauf- bzw. Regenerationstage. Mit nur 2 Tagen sind ca. 6–9 Sätze pro Muskel und Woche realistisch (wirksam, aber unter dem Optimum).
 
@@ -278,7 +279,7 @@ Kraft vor Ausdauer-Zielen: Krafttraining verbessert die Laufökonomie (Balsalobr
 Keine feste Reihenfolge – die App empfiehlt jedes Mal neu:
 
 1. **Erholung:** Eine Körperregion (Unter-/Oberkörper) wird frühestens nach ~48 h wieder hart trainiert – auch dann nicht, wenn eine Einheit dieser Region im Wochenplan noch fehlt (dann erholte Einheit oder locker). Nachgetragene Beinbelastung (HIIT, Joggen, Padel …) zählt für den Unterkörper mit; bei Lauf-Zielen zählt ein Lauf nur 24 h („harte Tage hart, lockere Tage locker“), beim Sportart-Ziel Teamtraining und Läufe ebenfalls 24 h (ein Spiel 48 h). Athletik-Tage belasten nur die Beine, Regenerationstage gar nicht.
-2. **Wochenplan des Ziels:** Einheiten, die diese Woche laut Ziel noch fehlen (z. B. der 3. Lauf beim Marathon), bekommen Vorrang. Bei Muskel-/Kraft-/Fitness-Zielen zählen zusätzlich Muskeln unter 10 Sätzen in den letzten 7 Tagen. Eine Körperregion, die seit ≥ 10 Tagen nicht trainiert wurde (meist durch ausgefallene Einheiten), wird vorgezogen.
+2. **Wochenplan des Ziels:** Einheiten, die diese Woche laut Ziel noch fehlen (z. B. der 3. Lauf beim Marathon), bekommen Vorrang. Bei Muskel-/Kraft-/Fitness-Zielen zählen zusätzlich Muskeln unter ihrem Zielbereich in den letzten 7 Tagen. Eine Körperregion, die seit ≥ 10 Tagen nicht trainiert wurde (meist durch ausgefallene Einheiten), wird vorgezogen.
 3. **Abwechslung:** Unter- und Oberkörper (bzw. Ganzkörper) haben je zwei bis drei Varianten, z. B. Unterkörper mit Kniebeuge- oder Hüft-Schwerpunkt. In der Auswahl steht nur „Unterkörper“ bzw. „Oberkörper“; die App wählt die fällige Variante selbst.
 4. **Schlüsseleinheit:** Bei Gleichstand gewinnt die Kerneinheit des Ziels (HYROX-Einheit bzw. Lauf beim Marathon).
 5. **Alles noch müde?** Dann empfiehlt die App eine lockere Laufeinheit (aktive Erholung) bzw. den Regenerationstag.
@@ -320,13 +321,25 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
   Bei 2 Einheiten pro Woche gibt es also keinen geplanten Deload (zwischen zwei Belastungen desselben Muskels
   liegen meist 3–4 Tage, da staut sich kaum Ermüdung an) – außer harte Zusatztrainings heben den Schnitt auf 3.
   Der Deload aus dem Wochen-Check bei Ermüdung gilt für alle. Gezählt wird in Einheiten: Plan-Einheit
-  = Anteil der erledigten Sätze (Lauf ohne Sätze = 1), nachgetragene Trainings hart 1, mittel 0,5 (ab 45 min 1),
+  = Anteil der erledigten an den geplanten Sätzen (Lauf ohne Sätze = 1), nachgetragene Trainings (auch Kraft) hart 1, mittel 0,5 (ab 45 min 1),
   leicht 0; Deload-Einheiten 0. Wurde weniger trainiert (Urlaub, Krankheit, Ausfälle), war das schon Erholung –
   dann geht es normal weiter (Woche 5, 6 …), bis 4 belastete Wochen in Folge erreicht sind. Ein vorgezogener
   Deload aus dem Wochen-Check zählt ebenso als Erholung. Entschieden wird zu Beginn jeder Woche aus den
   abgeschlossenen Wochen. Spätestens nach 8 Wochen ohne Deload beginnt ein neuer Block (Übungswechsel), dann
   ohne Deload. Nach dem Deload beginnt der nächste Block. Unter Mehr → Trainingsblock steht, wie viele
   belastete Wochen schon erreicht sind.
+- **Wiedereinstieg nach ≥ 10 Tagen ohne Kraft-Einheit** (nachgetragenes Krafttraining zählt als Kraft-Einheit):
+  - Die ersten 2 Kraft-Einheiten haben höchstens 2 Sätze pro Übung, ca. 10 % weniger Gewicht als zuletzt und 3 Wdh.
+    in Reserve. Bei geteilten Plänen empfiehlt die App dafür Ganzkörper statt Unter-/Oberkörper, damit jeder Muskel
+    dosiert drankommt. Maximalkraft bleibt bei Trainierten meist etwa 3 Wochen erhalten (McMaster et al. 2013;
+    Bosquet et al. 2013), die Gewöhnung an muskelschädigende Belastung lässt aber nach – der dosierte Einstieg
+    begrenzt Muskelkater.
+  - Ab der dritten Einheit geht es mit normalem Volumen und den Gewichten von vor der Pause weiter. Der
+    Wiedereinstieg zählt nicht als Leistungsabfall und nicht als „zu leicht“.
+  - Der Zähler für den geplanten Deload beginnt bei 0, ein gerade fälliger Deload entfällt: Die Pause hat schon
+    entlastet. Ausnahme: Pläne mit überwiegend Läufen (z. B. Marathon) – dort lief die Belastung weiter.
+  - Der Wochen-Check nennt den Wiedereinstieg als Fokus, erhöht so lange keine Sätze und löst wegen
+    Ermüdungszeichen von vor der Pause keinen Deload aus.
 - **Befinden heute:** Vor dem Training „Fit / Normal / Müde“. Müde → 1 Satz weniger pro Übung,
   weniger Sprünge, kein Finisher, Lauf nur locker; fit → Hauptübungen +1 Satz (nicht im Deload).
   Das ist eine einfache Form der Autoregulation per Selbsteinschätzung.
@@ -357,6 +370,17 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
     Muskelgruppen, die seit ≥ 10 Tagen keinen Satz hatten, werden als Befund und Fokus genannt, und die
     Empfehlung zieht ihre Körperregion vor. Bei gleichem Wochenvolumen ist die Frequenz pro Muskel
     zweitrangig (Schoenfeld et al. 2019).
+  - Lücke im Plan oder verpasstes Training: Maßstab ist die letzte Woche (7 Tage, höchstens 4 Wochen her), in der
+    alle geplanten Kraft-Einheiten vollständig liefen (≥ 90 % der Sätze, ohne Deload und Wiedereinstieg). Lag ein
+    Muskel, der aktuell unter dem Ziel ist, auch dort unter 50 % der unteren Zielgrenze → +2 Sätze pro Woche, auch
+    wenn zuletzt Einheiten ausfielen (mehr Wochensätze, im Mittel mehr Wachstum: Schoenfeld et al. 2017). War er
+    dort im Zielbereich, fehlen nur Einheiten → keine zusätzlichen Sätze. Die Sperren bei Pause, Deload und
+    Ermüdung sowie die Zeitgrenze gelten weiter.
+  - Krafttrend erst ab 14 Tagen und 3 Einheiten Abstand: „Kraft steigt“ vergleicht den Bestwert der letzten 2
+    Einheiten mit dem besten von bis zu 3 Werten, die mindestens 14 Tage und 3 Einheiten derselben Übung
+    zurückliegen. Gibt es die noch nicht, heißt ein Anstieg „vorläufig, noch kein Krafttrend“ – große Sprünge in
+    wenigen Tagen entstehen meist durch andere Gewichtswahl oder mehr Ausbelastung. „Gesunken“ und „Stagniert“
+    bekommen bei weniger als 14 Tagen den Zusatz „vorläufig“, zählen aber weiter für Ermüdung und Übungswechsel.
   - Kraftentwicklung: geschätztes 1RM steigt, stagniert oder sinkt – nur bei Kraftübungen. Halte-,
     Gleichgewichts-, Ausgleichs-, Rumpf- und Bandübungen (z. B. Einbeinstand, Y-T-W) bekommen kein
     geschätztes 1RM und lösen keinen „Leistung gesunken“-Befund aus (Epley gilt nur für belastete Sätze
@@ -402,7 +426,10 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
   - Sportart: Teamtrainings, Nordic Curls.
   - Abnehmen: Tempo 0,5–1 % pro Woche; zu schnell → ca. 200–300 kcal pro Tag mehr, zu langsam → ca. 200 kcal
     weniger oder mehr Alltagsbewegung. Liegt das Gewicht außerhalb des Ziels, wird das zum Fokus, wenn sonst
-    nichts Wichtigeres ansteht.
+    nichts Wichtigeres ansteht. Ist das 7-Tage-Mittel nach 4 Wochen um weniger als 1 % gesunken, fehlt
+    wahrscheinlich das Kaloriendefizit: ca. 300–500 kcal pro Tag, mehr Schritte, Protein 1,6–2,2 g/kg. Mehr Sätze
+    gibt es deshalb nicht. Ein Tempo von ca. 0,7 % pro Woche schützte die Muskelmasse besser als ein doppelt so
+    schnelles (Garthe et al. 2011). Ist das Zielgewicht erreicht, entfallen diese Hinweise.
   - Körpergewicht beim Ziel Muskelaufbau (7-Tage-Mittel, auf 4 Wochen umgerechnet): Ziel +1 bis +2 %
     (≈ 0,25–0,5 % pro Woche), bei sehr Fortgeschrittenen (Kraftniveau „Stark“ und höher) +0,5 bis +1 %
     (Iraki et al. 2019). Darunter → ca. 150–200 kcal pro Tag mehr, darüber → ca. 150–200 kcal weniger.
@@ -520,6 +547,7 @@ Alle Daten liegen nur auf dem Gerät. „Backup sichern“ (unter Mehr) öffnet 
 - van Dyk N., Behan F.P., Whiteley R. (2019). Including the Nordic hamstring exercise in injury prevention programmes halves the rate of hamstring injuries: a systematic review and meta-analysis of 8459 athletes. *Br J Sports Med*.
 - Fonseca R.M. et al. (2014). Changes in exercises are more effective than in loading schemes to improve muscle strength. *J Strength Cond Res*.
 - Foster C. et al. (2001). A New Approach to Monitoring Exercise Training. *J Strength Cond Res*.
+- Garthe I. et al. (2011). Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. *Int J Sport Nutr Exerc Metab*.
 - Harøy J. et al. (2019). The Adductor Strengthening Programme prevents groin problems among male football players: a cluster-randomised controlled trial. *Br J Sports Med*.
 - Hayden J.A. et al. (2021). Exercise therapy for chronic low back pain. *Cochrane Database Syst Rev*.
 - Helgerud J. et al. (2001). Aerobic endurance training improves soccer performance. *Med Sci Sports Exerc*.
@@ -533,6 +561,7 @@ Alle Daten liegen nur auf dem Gerät. „Backup sichern“ (unter Mehr) öffnet 
 - Lauersen J.B., Bertelsen D.M., Andersen L.B. (2014). The effectiveness of exercise interventions to prevent sports injuries: a systematic review and meta-analysis of randomised controlled trials. *Br J Sports Med*.
 - Maeo S. et al. (2021). Greater Hamstrings Muscle Hypertrophy but Similar Damage Protection after Training at Long versus Short Muscle Lengths. *Med Sci Sports Exerc*.
 - McGuine T.A., Keene J.S. (2006). The effect of a balance training program on the risk of ankle sprains in high school athletes. *Am J Sports Med*.
+- McMaster D.T. et al. (2013). The development, retention and decay rates of strength and power in elite rugby union, rugby league and American football: a systematic review. *Sports Medicine*.
 - McHugh M.P. (2003). Recent advances in the understanding of the repeated bout effect: the protective effect against muscle damage from a single bout of eccentric exercise. *Scand J Med Sci Sports*.
 - Milanović Z., Sporiš G., Weston M. (2015). Effectiveness of High-Intensity Interval Training and Continuous Endurance Training for VO₂max Improvements. *Sports Medicine*.
 - Morton R.W. et al. (2018). A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. *Br J Sports Med*.

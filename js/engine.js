@@ -332,6 +332,33 @@ const BLOCK_MIN = 0.75; // … und die 4 Wochen zusammen ab 75 %
 export const DELOAD_MIN_UNITS = 3; // geplanter Deload nur ab durchschnittlich 3 Einheiten pro Woche
 const addDaysISO = (iso, n) => todayISO(new Date(new Date(iso + 'T12:00:00').getTime() + n * 86400000));
 
+// ---------- Wiedereinstieg nach Trainingspause ----------
+// Letzte Kraft-Einheit ≥ 10 Tage her: Maximalkraft ist kaum weg (McMaster et al. 2013), die Gewöhnung an
+// muskelschädigende Belastung lässt aber nach → die ersten 2 Kraft-Einheiten als Ganzkörper mit 2 Sätzen pro
+// Übung, ca. −10 % Gewicht und 3 Wdh. Reserve. Die Pause hat schon entlastet → der Zähler für den geplanten Deload beginnt neu.
+export const REENTRY_DAYS = 10;
+export const REENTRY_SETS = 2;
+export const isStrengthTpl = (id) => !['RUN', 'REG', 'PRIME'].includes(id);
+const strengthDates = (data, date) => [...new Set(data.sessions.filter((s) => isStrengthTpl(s.template) && s.date <= date && (s.logged || doneShare(s) > 0)).map((s) => s.date))].sort();
+// Tage seit der letzten Kraft-Einheit (null = noch keine)
+export function strengthGap(data, date = todayISO()) {
+  const d = strengthDates(data, date);
+  return d.length ? daysBetween(d[d.length - 1], date) : null;
+}
+// Schritt des Wiedereinstiegs: 1 = nächste Kraft-Einheit ist die erste nach der Pause, 2 = die zweite, 0 = keiner
+export function reentryStep(data, date = todayISO()) {
+  if ((strengthGap(data, date) ?? 0) >= REENTRY_DAYS) return 1;
+  const back = returnDates(data, date).pop();
+  return back && data.sessions.filter((s) => isStrengthTpl(s.template) && s.date >= back && s.date <= date).length === 1 ? 2 : 0;
+}
+export const reentryNote = (step) => (step ? `Wiedereinstieg ${step} von 2: 2 Sätze pro Übung, ca. −10 % Gewicht, 3 Wdh. in Reserve.` : '');
+// Tage der Rückkehr nach einer solchen Pause; dauert sie noch an, zählt der gefragte Tag als Rückkehr
+function returnDates(data, date) {
+  const d = strengthDates(data, date);
+  if (d.length && d[d.length - 1] !== date) d.push(date);
+  return d.filter((x, i) => i > 0 && daysBetween(d[i - 1], x) >= REENTRY_DAYS);
+}
+
 // ---------- Block / Periodisierung ----------
 // Deload nach Bedarf statt starr in Woche 5 (Bell et al. 2023): Er kommt erst, wenn die letzten 4 Wochen
 // wirklich belastet waren – und nur ab durchschnittlich 3 Einheiten pro Woche. Bei weniger (z. B. 2 Einheiten)
@@ -340,12 +367,17 @@ const addDaysISO = (iso, n) => todayISO(new Date(new Date(iso + 'T12:00:00').get
 // dann geht es normal weiter, bis 4 belastete Wochen in Folge erreicht sind. Belastung in „Einheiten“:
 // Plan-Einheit = Anteil der erledigten Sätze (ohne Sätze, z. B. Lauf: 1), Deload-Einheiten 0; nachgetragene
 // Trainings: hart 1, mittel 0,5 (ab 45 min 1), leicht 0. Entschieden wird zu Beginn jeder Woche.
-function unitsOf(s) {
-  if (s.deload) return 0;
+// Beim Abschließen bleiben nur erledigte Sätze gespeichert – die geplante Satzzahl steht in it.planned.
+function doneShare(s) {
   let tot = 0; let done = 0;
-  for (const b of s.blocks || []) for (const it of b.items || []) for (const st of it.sets || []) { tot++; if (st.done || Number(st.r) > 0) done++; }
+  for (const b of s.blocks || []) for (const it of b.items || []) {
+    const sets = it.sets || [];
+    tot += Math.max(Number(it.planned) || 0, sets.length);
+    done += sets.filter((st) => st.done || Number(st.r) > 0).length;
+  }
   return tot ? Math.min(1, done / tot) : 1;
 }
+const unitsOf = (s) => (s.deload ? 0 : doneShare(s));
 const actUnits = (a) => (a.intensity === 'hart' ? 1 : a.intensity === 'mittel' ? (Number(a.minutes) >= 45 ? 1 : 0.5) : 0);
 let blockCache = { key: '', val: null };
 
@@ -353,7 +385,9 @@ export function blockInfo(data, date = todayISO()) {
   const b = data.block || {};
   const start = b.start || date;
   const n0 = b.n || 0;
-  const forced = !!(data.coach && data.coach.deloadUntil && data.coach.deloadUntil >= date);
+  const returns = returnDates(data, date);
+  // Deload aus dem Wochen-Check entfällt, wenn danach ohnehin ≥ 10 Tage Krafttraining-Pause waren
+  const forced = !!(data.coach && data.coach.deloadUntil && data.coach.deloadUntil >= date) && !returns.some((d) => d > data.coach.date);
   const diff = daysBetween(start, date);
   if (diff < 0) {
     // vor dem aktuellen Block (ältere Einträge): bisheriges festes 5-Wochen-Raster
@@ -364,19 +398,24 @@ export function blockInfo(data, date = todayISO()) {
   const days = Math.max(1, Number(data.profile && data.profile.days) || 4);
   const last = data.sessions[data.sessions.length - 1];
   const acts = data.activities || [];
-  const key = [start, n0, date, days, data.sessions.length, last ? last.id + (last.deload ? 'd' : '') : '', acts.length].join('|');
+  const key = [start, n0, date, days, data.profile && data.profile.goal, returns.join(), data.sessions.length, last ? last.id + (last.deload ? 'd' : '') : '', acts.length].join('|');
   let res = blockCache.key === key ? blockCache.val : null;
   if (!res) {
     const nW = Math.floor(diff / 7);
-    // Belastung je Woche seit Blockstart (nachgetragenes Krafttraining zählt über den Eintrag unter Training)
+    // Belastung je Woche seit Blockstart (nachgetragenes Krafttraining zählt nach seiner Anstrengung)
     const load = Array(nW + 1).fill(0);
     const idx = (d) => { const x = daysBetween(start, d); return x >= 0 && x < nW * 7 ? Math.floor(x / 7) : -1; };
-    for (const s of data.sessions) { if (s.logged) continue; const i = idx(s.date); if (i >= 0) load[i] += unitsOf(s); }
+    for (const s of data.sessions) { const i = idx(s.date); if (i >= 0) load[i] += s.logged ? actUnits(s) : unitsOf(s); }
     for (const a of acts) { const i = idx(a.date); if (i >= 0) load[i] += actUnits(a); }
     const due = (wk, good, loads) => { const sum = loads.slice(-LOAD_WEEKS).reduce((s, x) => s + x, 0); return wk > LOAD_WEEKS && good >= LOAD_WEEKS && sum >= BLOCK_MIN * LOAD_WEEKS * days && sum >= DELOAD_MIN_UNITS * LOAD_WEEKS; };
+    // Rückkehr nach ≥ 10 Tagen ohne Kraft-Einheit: Zähler auf 0, kein Deload in dieser Woche. Nicht bei Plänen mit
+    // überwiegend Läufen – dort lief die Belastung in der Zeit weiter.
+    const rot = rotationFor(data);
+    const resets = rot.filter(isStrengthTpl).length * 2 >= rot.length ? new Set(returns.map((d) => Math.floor(daysBetween(start, d) / 7))) : new Set();
     let blk = n0; let wk = 1; let good = 0; let loads = []; let bStart = start;
     for (let i = 0; i <= nW; i++) {
       const ws = addDaysISO(start, 7 * i);
+      if (resets.has(i)) { good = 0; loads = []; }
       const deload = due(wk, good, loads);
       if (!deload && wk > MAX_BLOCK_WEEKS) { blk++; wk = 1; good = 0; loads = []; bStart = ws; }
       if (i === nW) {
@@ -406,7 +445,9 @@ const dayWord = (d) => (d === 0 ? 'heute' : d === 1 ? 'gestern' : `vor ${d} Tage
 
 export function recommendTemplate(data, date = todayISO()) {
   const goal = goalOf(data);
-  const rot = rotationFor(data);
+  // Wiedereinstieg nach ≥ 10 Tagen: Ganzkörper statt geteilter Einheiten – so kommt jeder Muskel dosiert dran
+  const re = reentryStep(data, date);
+  const rot = rotationFor(data).map((id, i) => (re && /^(UK_|OK_|ATH$)/.test(id) ? (i % 2 ? 'FB_B' : 'FB_A') : id));
   const ids = [...new Set(rot)];
   const target = (id) => rot.filter((x) => x === id).length;
   const sessions = data.sessions.filter((s) => daysBetween(s.date, date) >= 0);
@@ -492,6 +533,7 @@ export function recommendTemplate(data, date = todayISO()) {
     } else { // Ganzkörper
       d = Math.min(dRegion.lower, dRegion.upper);
       score += Math.min(d, 4) * 10 - (d < 2 ? 40 : 0) + Math.min(dTpl, 7);
+      if (re) reasons.push('Wiedereinstieg nach der Pause.');
       reasons.push(d >= 99 ? 'Noch keine Krafteinheit.' : `Letzte Krafteinheit ${dayWord(d)} – ${d >= 2 ? 'erholt' : 'noch nicht erholt'}.`);
       if (tgt > 1 || ['endurance', 'marathon', 'hyrox'].includes(goal.id)) reasons.push(`Kraft diese Woche: ${sessions.filter((s) => ['FB_A', 'FB_B', 'FB_C'].includes(s.template) && daysBetween(s.date, date) < 7).length}×.`);
     }
@@ -558,7 +600,7 @@ export function performances(data, exId) {
       for (const it of b.items) {
         if (it.exId !== exId) continue;
         const sets = (it.sets || []).filter((x) => x.done && Number(x.r) > 0).map((x) => ({ w: Number(x.w) || 0, r: Number(x.r) }));
-        if (sets.length) out.push({ sid: s.id, date: s.date, lo: it.lo, hi: it.hi, deload: !!s.deload || !!it.reduced, sets });
+        if (sets.length) out.push({ sid: s.id, date: s.date, lo: it.lo, hi: it.hi, deload: !!s.deload || !!s.reentry || !!it.reduced, sets });
       }
     }
   }
@@ -687,7 +729,8 @@ export function estimateWeight(data, ex, lo, hi) {
 // Variante mit fester Bezugsübung: ohne eigenen Verlauf vom Richtwert der Bezugsübung aus (Box Squat ca. 5 % über der Kniebeuge)
 const FROM_BASE = { box_squat: ['back_squat', 1.05] };
 
-// Doppelte Progression -> Zielgewicht + Hinweis
+// Doppelte Progression -> Zielgewicht + Hinweis. deload: true = −10 % (Deload), 'reentry' = −10 % vom letzten
+// normalen Gewicht, ohne vorher zu steigern (Wiedereinstieg)
 export function target(data, ex, lo, hi, deload) {
   if (ex.load === 'none' || (['rehab', 'prev_lower'].includes(ex.slot) && ex.load === 'bw')) return { w: null, note: '' };
   // Medizinball-Würfe hatten früher kein Gewicht → Einträge ohne kg zählen dort nicht als Verlauf
@@ -718,7 +761,8 @@ export function target(data, ex, lo, hi, deload) {
     return { w, note: 'Neu – Gewicht geschätzt, im 1. Satz prüfen.' };
   }
   // Nach einem Deload vom letzten normalen Satz aus weitersteigern (nicht vom −10-%-Deload-Gewicht)
-  const ref = deload ? hist : hist.filter((h) => !h.deload);
+  const reentry = deload === 'reentry';
+  const ref = deload && !reentry ? hist : hist.filter((h) => !h.deload);
   const histR = ref.length ? ref : hist;
   const last = histR[0];
   const topW = Math.max(...last.sets.map((s) => s.w));
@@ -749,7 +793,10 @@ export function target(data, ex, lo, hi, deload) {
       delta = `−${String(roundTo(topW - roundTo(w, step), step)).replace('.', ',')} kg`;
     } else if (prevMiss && step) { w = topW * 0.95; delta = '−5 %'; }
   }
-  if (deload && ex.cat === 'strength') { w = w * 0.9; note = ''; delta = '−10 %'; }
+  if (reentry && ex.cat === 'strength') {
+    if (sameRange || ex.load !== 'kg') w = topW; // sonst: auf den neuen Wdh.-Bereich umgerechnet
+    w = roundTo(w * 0.9, step || (ex.load === 'kg' ? 1 : 0)); note = ''; delta = w < topW ? '−10 %' : '';
+  } else if (deload && ex.cat === 'strength') { w = w * 0.9; note = ''; delta = '−10 %'; }
   return { w: roundTo(w, step || (ex.load === 'kg' ? 1 : 0)), note, delta };
 }
 
@@ -1034,7 +1081,7 @@ export function makeItem(data, ex, nSets, opts = {}) {
   const [dlo, dhi] = ex.reps;
   const lo = opts.lo || dlo;
   const hi = opts.hi || dhi;
-  const t = target(data, ex, lo, hi, opts.deload);
+  const t = target(data, ex, lo, hi, opts.reentry ? 'reentry' : opts.deload);
   let tempo = null;
   if (ex.cat === 'strength' && data && data.block) { const bi = blockInfo(data); tempo = tempoFor(data, ex, lo, hi, opts.week || bi.week, opts.deload ?? bi.deload); }
   const rest = opts.rest || defaultRest(ex, opts.main);
@@ -1250,7 +1297,7 @@ export function feedbackAdjust(data, templateId, date = todayISO()) {
   const out = { setDelta: 0, mainDelta: 0, deload: false, dropCond: false, vary: false, avoid: [...(data.dislikes || [])], pain: [], notes: [] };
   const recent = data.sessions.filter((s) => (s.feedback || s.autoEffort) && daysBetween(s.date, date) >= 0 && daysBetween(s.date, date) < 10);
   if (!recent.length) return out;
-  const rated = recent.filter((s) => effortOf(s));
+  const rated = recent.filter((s) => effortOf(s) && !s.reentry); // Wiedereinstieg ist absichtlich leicht
   const lastEff = rated.length ? effortOf(rated[rated.length - 1]) : '';
   const heavy = rated.slice(-3).filter((s) => effortOf(s) === 'too_hard').length;
   if (heavy >= 2) {
@@ -1527,6 +1574,17 @@ export function recentActivities(data, days, endDate = todayISO()) {
 export const RUN_MIN = { hx_runs: 30, run_easy: 40, run_4x4: 45, run_3030: 40, run_tempo: 45, run_fartlek: 40, run_sprints: 35, run_long: 65, run_1515: 32, run_rsa: 32, run_shuttle: 32, run_hills: 45 };
 const RUN_INTENSITY = { hx_runs: 'hart', run_easy: 'leicht', run_long: 'mittel', run_fartlek: 'mittel', run_4x4: 'hart', run_3030: 'hart', run_tempo: 'hart', run_sprints: 'hart', run_1515: 'hart', run_rsa: 'hart', run_shuttle: 'hart', run_hills: 'hart' };
 
+// Mindestens 2 eingetragene Ausdauereinheiten in 14 Tagen und keine davon locker (Zone 2 oder langer Lauf) → die
+// nächste locker, bis dahin keine Intervalle und kein Finisher. Nicht beim Sportart-Ziel (Teamtraining ist
+// spielnah intensiv) und nicht im Tapering. Liefert die Anzahl der Einheiten oder 0.
+export function easyCardioDue(data, date = todayISO()) {
+  const dtr = daysToRace(data, date);
+  if (goalOf(data).id === 'sport' || (dtr !== null && dtr <= 14)) return 0;
+  const list = recentActivities(data, 14, date).filter((a) => ACT[a.type]?.cardio && Number(a.minutes) >= 20 && a.runType !== 'hx_runs');
+  const easy = list.some((a) => a.intensity === 'leicht' || a.runType === 'run_long') || cardioStimuli(data, date, 14).some((x) => x.kind === 'easy');
+  return list.length >= 2 && !easy ? list.length : 0;
+}
+
 // Polarisiert: hart nur nach lockeren Tagen, sonst locker. Ziel bestimmt Schwerpunkte
 // (z. B. Marathon: wöchentlicher langer Lauf), vor dem Wettkampf Tapering.
 export function autoRunType(data) {
@@ -1546,6 +1604,8 @@ export function autoRunType(data) {
     if (goal.longRun && !hadLongWeek && !(dtr !== null && dtr <= 10)) return { id: 'run_long', why: 'Deload-Woche: langer Lauf etwas kürzer (ca. 45–60 min), ganz locker.' };
     return { id: 'run_easy', why: 'Deload-Woche – nur locker.' };
   }
+  const noEasy = easyCardioDue(data);
+  if (noEasy) return goal.longRun ? { id: 'run_long', why: 'Langer, lockerer Lauf – zuletzt war keine Ausdauereinheit locker.' } : { id: 'run_easy', why: `Zuletzt ${noEasy} Ausdauereinheiten, keine locker – heute 30–45 min Zone 2.` };
   const last2 = recentActivities(data, 2);
   const hard = last2.find((a) => ACT[a.type]?.cardio && a.intensity === 'hart');
   if (hard) return { id: 'run_easy', why: `Locker, weil ${activityName(hard)} (hart) erst vor Kurzem war.` };
@@ -1682,12 +1742,13 @@ export function activityAdjust(data, focus) {
   const last2 = recentActivities(data, 2);
   const week = recentActivities(data, 7);
   const hardCardio = last2.filter((a) => ACT[a.type]?.cardio && (a.intensity === 'hart' || (a.intensity === 'mittel' && a.minutes >= 45)));
-  const weekCardio = week.filter((a) => ACT[a.type]?.cardio && a.intensity !== 'leicht');
+  const weekCardio = week.filter((a) => ACT[a.type]?.cardio && a.intensity !== 'leicht' && Number(a.minutes) >= 20);
   const legs = last2.filter((a) => ACT[a.type]?.legs && a.intensity === 'hart');
   const notes = [];
   let dropCond = false;
   if (hardCardio.length) { dropCond = true; notes.push(`Kein Ausdauer-Finisher – ${activityName(hardCardio[0])} (${hardCardio[0].intensity}) war erst vor Kurzem.`); }
   else if (weekCardio.length >= 2) { dropCond = true; notes.push(`Kein Ausdauer-Finisher – diese Woche schon ${weekCardio.length}× Ausdauer nachgetragen.`); }
+  else if (easyCardioDue(data)) { dropCond = true; notes.push('Kein Ausdauer-Finisher – zuletzt war keine Ausdauer locker, als Nächstes 30–45 min Zone 2.'); }
   const reducePower = legs.length > 0 && focus !== 'upper';
   if (reducePower) notes.push(`Beine durch ${activityName(legs[0])} vorbelastet – weniger Sprünge, nur mit voller Qualität.`);
   return { dropCond, reducePower, notes };
@@ -1722,6 +1783,7 @@ export function buildSession(data, { templateId, equip, runType }) {
   if (templateId === 'HYX') return buildHyroxSession(data, { equip });
   const tpl = TEMPLATES[templateId];
   const { week, deload, block } = blockInfo(data);
+  const reentry = !tpl.light && tpl.slots.length > 0 && reentryStep(data) > 0;
   const goal = goalOf(data);
   const rotate = rotatesExercises(goal) && !tpl.light;
   const dtr = daysToRace(data);
@@ -1765,7 +1827,7 @@ export function buildSession(data, { templateId, equip, runType }) {
     const heavy = !tpl.light && goal.reps === 'strength' && ex.cat === 'strength' && ex.load === 'kg' && !ISOLATION.includes(ex.slot);
     // Aktivierung vor dem Spiel: wenige Wdh., volle Pausen, keine Ermüdung
     const primeReps = tpl.light && ex.cat === 'power' && ex.reps[1] <= 6 ? { lo: 2, hi: 3, rest: 90 } : {};
-    const item = makeItem(data, ex, n, { main: sd.main, deload: deload || fb.deload, ...(heavy ? { lo: sd.main ? 3 : 5, hi: sd.main ? 6 : 8, rest: sd.main ? 210 : 150 } : {}), ...primeReps });
+    const item = makeItem(data, ex, n, { main: sd.main, deload: deload || fb.deload, reentry, ...(heavy ? { lo: sd.main ? 3 : 5, hi: sd.main ? 6 : 8, rest: sd.main ? 210 : 150 } : {}), ...primeReps });
     item.prio = sd.prio;
     item.slotKey = key;
     // Ersatz nur wegen Zerrung → danach wieder die gewohnte Übung
@@ -1819,6 +1881,7 @@ export function buildSession(data, { templateId, equip, runType }) {
     if (mate) mate.sets.push({ ...mate.sets[mate.sets.length - 1], done: false });
     strength.splice(strength.indexOf(it), 1);
   }
+  if (reentry) [...power, ...strength].forEach((it) => it.sets.splice(REENTRY_SETS));
   [power, strength].forEach((arr) => { arr.sort((a, b) => a.pos - b.pos); arr.forEach((it) => delete it.pos); });
 
   const blocks = [];
@@ -1842,12 +1905,13 @@ export function buildSession(data, { templateId, equip, runType }) {
   // Regenerationstag (keine Kraftübungen): Hinweise zu Finisher/Sprüngen und Saisonphase passen nicht
   const plain = !tpl.slots.length;
   const session = {
-    id: uid(), date: todayISO(), template: templateId, title: tpl.name, week, deload,
+    id: uid(), date: todayISO(), template: templateId, title: tpl.name, week, deload, ...(reentry ? { reentry } : {}),
     source: 'regel', equipment: [...equip], status: 'active', startedAt: Date.now(),
     note: [
       taper ? `Tapering: noch ${dtr} Tage bis zum Wettkampf – weniger Volumen.` : '',
       matchDay && templateId === 'REG' ? 'Spieltag: nur Mobilität.' : '',
       tpl.light ? 'Aktivierung: kurz und explosiv, volle Pausen, nichts bis zur Ermüdung.' : '',
+      reentry ? reentryNote(reentryStep(data)) : '',
       deload && !tpl.light && !plain ? 'Deload-Woche: weniger Sätze, −10 % Gewicht.' : '',
       mi && mi.toMatch != null && mi.toMatch >= 2 && !matchDay ? `Nächstes Spiel in ${mi.toMatch} Tagen.` : '',
     ].filter(Boolean).join(' '),
@@ -1858,8 +1922,7 @@ export function buildSession(data, { templateId, equip, runType }) {
   // Zone-2-Teil der Regeneration und Spielausdauer sind Hauptinhalt und werden nicht gestrichen
   // Ziele mit Finisher: Fehlen diese Woche noch Ausdauerreize (Ziel 2), bleibt ein kurzer Finisher auch bei
   // knapper Zeit – dafür fällt eher eine Ergänzungsübung weg
-  const stimWeek = data.sessions.filter((x) => daysBetween(x.date, todayISO()) >= 0 && daysBetween(x.date, todayISO()) < 6 && x.blocks.some((b) => b.type === 'conditioning' && b.items.some((it) => it.done))).length
-    + recentActivities(data, 6).filter((a) => ACT[a.type]?.cardio && (a.intensity !== 'leicht' || Number(a.minutes) >= 30)).length;
+  const stimWeek = cardioStimuli(data, todayISO(), 6).length; // gezählt wie im Wochen-Check
   const keepShort = !!goal.finisher && stimWeek < 2 && data.profile.duration >= 45;
   fitDuration(session, data.profile.duration, equip, !!tpl.condMain || tpl.cond === 'zone2', goal.reps !== 'strength' && !tpl.light, keepShort);
   // Dehnungen erst jetzt endgültig wählen – passend zu den Übungen, die nach dem Kürzen übrig sind
@@ -2019,10 +2082,10 @@ const fmt1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 // Ausdauer mit erfasster Dauer (mittel/hart ab 20 min, leicht ab 30 min). Beim Finisher zählt die eingetragene
 // Zeit (Intervalle ab 10 min, Zone 2 ab 20 min); ohne Eintrag die geplante Dauer (ca. 12–30 min). Sprünge,
 // Slams und Würfe stehen im Schnellkraft-Block und zählen nicht.
-export function cardioStimuli(data, date = todayISO()) {
+export function cardioStimuli(data, date = todayISO(), days = 7) {
   const out = [];
   const did = (i) => i.done || condLog(i).min > 0 || (i.sets || []).some((x) => x.done);
-  data.sessions.filter((s) => { const d = daysBetween(s.date, date); return d >= 0 && d < 7; }).forEach((s) => s.blocks
+  data.sessions.filter((s) => { const d = daysBetween(s.date, date); return d >= 0 && d < days; }).forEach((s) => s.blocks
     .filter((b) => b.type === 'conditioning' && b.items.some(did))
     .forEach((b) => {
       const it = b.items.find(did);
@@ -2036,7 +2099,7 @@ export function cardioStimuli(data, date = todayISO()) {
         ...(logged ? { logged: true } : {}), ...(meters ? { m: meters } : {}),
       });
     }));
-  recentActivities(data, 7, date).filter((a) => ACT[a.type]?.cardio && Number(a.minutes) >= (a.intensity === 'leicht' ? 30 : 20))
+  recentActivities(data, days, date).filter((a) => ACT[a.type]?.cardio && Number(a.minutes) >= (a.intensity === 'leicht' ? 30 : 20))
     .forEach((a) => out.push({ date: a.date, name: activityName(a), kind: a.intensity === 'leicht' ? 'easy' : a.intensity === 'hart' ? 'hard' : 'mid', min: Number(a.minutes) }));
   return out.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
@@ -2080,19 +2143,24 @@ export function ruleReview(data, date = todayISO()) {
   // Mehr Sätze pro Muskel nur, wenn die Kraft-Einheiten selbst regelmäßig stattfinden
   // (nachgetragenes Krafttraining zählt mit, auch ohne eingetragene Sätze)
   // Kraft-Einheiten: ohne Lauf-, Regenerations- und Aktivierungseinheiten (die bringen keine Sätze)
-  const isStrength = (s) => !['RUN', 'REG', 'PRIME'].includes(s.template);
-  const plannedStrength = rot.filter((id) => !['RUN', 'REG', 'PRIME'].includes(id)).length;
+  const isStrength = (s) => isStrengthTpl(s.template) && (s.logged || doneShare(s) > 0);
+  const plannedStrength = rot.filter(isStrengthTpl).length;
   const planRegular = plannedStrength > 0 && sess14.filter(isStrength).length >= Math.round(plannedStrength * 2 * 0.75);
   // Weniger als 2/3 der geplanten Kraft-Einheiten in 7 Tagen: Das Defizit kommt von ausgefallenen Einheiten
   const lowAttendance = plannedStrength > 0 && sess7.filter(isStrength).length < plannedStrength * 2 / 3;
   const plan7 = sess7.filter((s) => !s.logged).length;
   const logged7 = total7 - plan7;
   const unitsText = `${total7} von ${planned} Einheiten diese Woche${logged7 ? ` (${plan7} Plan, ${logged7} nachgetragen)` : ''}.`;
+  const strengthPause = plannedStrength > 0 && reentryStep(data, date) > 0;
   add(total7 >= planned ? 'good' : total7 >= planned - 1 ? 'info' : 'warn', unitsText);
-  if (!regular && !pause && !postRace) tips.push(`Regelmäßigkeit vor Umfang: Versuch, die ${planned} Einheiten pro Woche einzuhalten – sonst lieber Tage reduzieren (Mehr → Profil).`);
+  if (!regular && !pause && !strengthPause && !postRace) tips.push(`Regelmäßigkeit vor Umfang: Versuch, die ${planned} Einheiten pro Woche einzuhalten – sonst lieber Tage reduzieren (Mehr → Profil).`);
 
   // Rückmeldungen der letzten Einheiten (Anstrengung aus den Wdh.) und Beschwerden der letzten 2 Wochen
-  const efforts = data.sessions.filter((s) => age(s.date) >= 0 && age(s.date) < 14 && !['RUN', 'REG', 'PRIME'].includes(s.template)).slice(-4).map(effortOf);
+  // Wiedereinstieg fällig bzw. letzte Rückkehr nach ≥ 10 Tagen ohne Kraft-Einheit: Ermüdungszeichen von vorher sind überholt
+  const gap = strengthGap(data, date);
+  const reentry = strengthPause ? reentryStep(data, date) : 0;
+  const lastReturn = returnDates(data, date).pop() || '';
+  const efforts = data.sessions.filter((s) => age(s.date) >= 0 && age(s.date) < 14 && s.date >= lastReturn && !['RUN', 'REG', 'PRIME'].includes(s.template)).slice(-4).map(effortOf);
   const rated = efforts.filter(Boolean);
   const complaints = sess14.some((s) => s.feedback && ((s.feedback.pain || []).length || (s.feedback.strain || []).length))
     || painFocus(data, date).some((f) => !f.permanent) || strainFocus(data, date).some((f) => f.phase < 3);
@@ -2130,6 +2198,15 @@ export function ruleReview(data, date = todayISO()) {
     });
     pauseBack = post.length >= 3 && back.length >= 2 && !post.some((s) => effortOf(s) === 'too_hard');
   }
+  // Letzte Woche (7 Tage, höchstens 4 Wochen her), in der alle geplanten Kraft-Einheiten vollständig liefen: Sie
+  // trennt echte Lücken im Plan von verpassten Trainings. Deload und Wiedereinstieg zählen nicht.
+  let fullVol = null;
+  for (let k = 0; k <= 21 && plannedStrength && !fullVol; k++) {
+    const wk = data.sessions.filter((s) => age(s.date) >= k && age(s.date) < k + 7 && isStrength(s));
+    if (wk.some((s) => s.deload || s.reentry)) continue;
+    if (wk.filter((s) => !s.logged && unitsOf(s) >= 0.9).length >= plannedStrength) fullVol = weeklyVolume(data, 7, plusDays(date, -k));
+  }
+  if (reentry) add('info', reentry === 1 ? `Letzte Kraft-Einheit vor ${gap} Tagen: Die nächsten 2 sind ein Wiedereinstieg.` : 'Wiedereinstieg: 1 von 2 Kraft-Einheiten geschafft.');
   if (goal.volumeFocus && sess14.length >= 2 && (deload || deloadIn7)) {
     add('info', 'Deload: Das Volumen ist bewusst reduziert und wird nach der Deload-Woche wieder bewertet.');
   } else if (goal.volumeFocus && sess14.length >= 2 && pause && pause.after < 7) {
@@ -2148,12 +2225,22 @@ export function ruleReview(data, date = todayISO()) {
     });
     // Bei ausgefallenen Einheiten keine Erhöhung: fehlende Muskeln werden vorgezogen (s. u.), mehr Sätze für
     // schon trainierte Muskeln verlängern nur die Einheiten (Frequenz zweitrangig: Schoenfeld et al. 2019)
-    const wanted = deload || lowAttendance || (pause && !pauseBack) ? [] : low.filter((x) => planRegular || pauseBack || (feedbackOk && x.twoWeeks));
+    // Maßstab ist die letzte vollständige Woche: dort unter 50 % des Minimums → Lücke im Plan, +2 auch bei
+    // Ausfällen (Schoenfeld et al. 2017); dort im Ziel → nur verpasste Einheiten, keine Sätze ergänzen
+    const planGap = (x) => !!fullVol && fullVol[x.m] < x.min * 0.5;
+    const missedOnly = (x) => !!fullVol && fullVol[x.m] >= x.min;
+    const usual = (x) => !lowAttendance && !missedOnly(x) && (planRegular || pauseBack || (feedbackOk && x.twoWeeks));
+    const wanted = deload || reentry || (pause && !pauseBack) ? [] : low.filter((x) => planGap(x) || usual(x));
     const freed = new Set(high.map((x) => muscleRegion(x.m)));
     const raise = wanted.filter((x) => !full || freed.has(muscleRegion(x.m)));
     const noTime = wanted.filter((x) => !raise.includes(x));
     const perWeek = (f) => (f ? `${f}× pro Woche` : 'deinem Plan');
-    raise.slice(0, 4).forEach(({ m, v, min, max, freq, twoWeeks }) => {
+    raise.slice(0, 4).forEach((x) => {
+      const { m, v, min, max, freq, twoWeeks } = x;
+      if (!usual(x)) {
+        volumeAdjust.push({ muscle: m, delta: 2, reason: `Auch in der letzten vollständigen Woche nur ${fmt1(fullVol[m])} Sätze (Ziel ${min}–${max}) – Lücke im Plan, nicht durch Ausfälle.` });
+        return;
+      }
       const big = (v < 5 && feedbackOk && twoWeeks) || (escalate(m, 1) && feedbackOk);
       volumeAdjust.push({
         muscle: m, delta: big ? 4 : 2,
@@ -2163,7 +2250,7 @@ export function ruleReview(data, date = todayISO()) {
     high.forEach(({ m, v, max, freq }) => volumeAdjust.push({ muscle: m, delta: escalate(m, -1) ? -4 : -2, reason: `Ø ${fmt1(v)} Sätze/Woche – bei ${perWeek(freq)} bringen mehr als ${max} kaum mehr (über 8 pro Einheit) und kosten Erholung.${escalate(m, -1) ? ' Trotz Reduktion noch darüber.' : ''}` }));
     // Viele Muskeln betroffen → eine kurze Meldung statt einer langen Liste
     const list = (arr, f) => (arr.length > 3 ? `${arr.length} von 8 Muskeln, u. a. ${[...arr].sort((a, b) => a.v - b.v).slice(0, 3).map(f).join(', ')}` : arr.map(f).join(', '));
-    if (low.length) add(raise.length ? 'warn' : 'info', `Unter dem Zielvolumen: ${list(low, (x) => `${MUSCLES[x.m]} ${fmt1(x.v)} (Ziel ${x.min}–${x.max})`)} Sätze/Woche${lowAttendance && !deload ? ' – vor allem durch ausgefallene Einheiten, daher keine zusätzlichen Sätze' : ''}.`);
+    if (low.length) add(raise.length ? 'warn' : 'info', `Unter dem Zielvolumen: ${list(low, (x) => `${MUSCLES[x.m]} ${fmt1(x.v)} (Ziel ${x.min}–${x.max})`)} Sätze/Woche${!raise.length && !deload && (lowAttendance || low.every(missedOnly)) ? ' – vor allem durch ausgefallene Einheiten, daher keine zusätzlichen Sätze' : ''}.`);
     if (high.length) add('info', `Mehr als sinnvoll: ${high.map((x) => `${MUSCLES[x.m]} ${fmt1(x.v)} (bis ${x.max})`).join(', ')} Sätze/Woche – weniger Sätze, die Zeit geht an andere Übungen.`);
     if (noTime.length) {
       add('info', `${noTime.length > 3 ? `Bei ${noTime.length} Muskeln passen mehr Sätze` : `${noTime.map((x) => MUSCLES[x.m]).join(', ')}: mehr Sätze passen`} nicht in deine ${data.profile.duration} Minuten.${data.profile.days <= 2 ? ' Mit 2 Tagen sind etwa 6–8 Sätze pro Muskel realistisch – wirksam, aber unter dem Optimum.' : ''}`);
@@ -2184,27 +2271,36 @@ export function ruleReview(data, date = todayISO()) {
       ex.prim.forEach((m) => { if (lastHit[m] == null || d < lastHit[m]) lastHit[m] = d; });
     }));
   });
-  const stale = goal.volumeFocus && lowAttendance && data.sessions.length ? ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess'].filter((m) => (lastHit[m] ?? 99) >= 10) : [];
+  const stale = goal.volumeFocus && lowAttendance && !reentry && data.sessions.length ? ['brust', 'ruecken', 'schultern', 'quadrizeps', 'beinbeuger', 'gesaess'].filter((m) => (lastHit[m] ?? 99) >= 10) : [];
   const staleRegion = !stale.length ? '' : stale.every((m) => LOWER_M.includes(m)) ? 'Unterkörper' : stale.some((m) => LOWER_M.includes(m)) ? 'Ganzkörper' : 'Oberkörper';
   if (stale.length) add('warn', `Seit mindestens 10 Tagen ohne Satz: ${stale.map((m) => MUSCLES[m]).join(', ')} – als Nächstes ${staleRegion}, die Empfehlung zieht das vor.`);
 
   // 3. Kraftentwicklung (geschätztes 1RM) – nur Kraftübungen: Halte-, Gleichgewichts-, Ausgleichs- und
   // Bandübungen liefern mit Epley Scheinwerte und Fehlalarme (Epley gilt für belastete Sätze mit wenigen Wdh.)
-  const up = []; const flat = []; const down = [];
+  // Trend nur bei ≥ 14 Tagen und ≥ 3 Einheiten Abstand: Sprünge in wenigen Tagen kommen meist von anderer
+  // Gewichtswahl oder mehr Ausbelastung. Kürzere Vergleiche heißen „vorläufig“; als Ermüdungszeichen zählen sie weiter.
+  const TREND_DAYS = 14; const TREND_UNITS = 3;
+  const up = []; const early = []; const flat = []; const down = [];
   trackedExercises(data).filter(trendable).slice(0, 10).forEach((ex) => {
     const ser = exerciseSeries(data, ex.id).filter((x) => age(x.date) >= 0 && !x.deload); // Deload ist kein Leistungsabfall
     if (ser.length < 3) return;
     const last = Math.max(...ser.slice(-2).map((x) => x.e1rm));
     const prev = ser.slice(-5, -2).map((x) => x.e1rm);
-    const ch = pct(last, Math.max(...prev));
+    const cur = ser.length - (ser[ser.length - 1].e1rm >= last ? 1 : 2); // Einheit mit dem aktuellen Bestwert
+    const far = ser.slice(0, Math.max(0, cur - TREND_UNITS + 1)).filter((x) => daysBetween(x.date, ser[cur].date) >= TREND_DAYS).slice(-3);
+    const ch = far.length ? pct(last, Math.max(...far.map((x) => x.e1rm))) : null;
+    const chShort = pct(last, Math.max(...prev));
+    const short = daysBetween(ser[Math.max(0, ser.length - 4)].date, ser[ser.length - 1].date) < TREND_DAYS ? ' (vorläufig)' : '';
     // „Gesunken“ nur gegen den Median der 3 Einheiten davor – ein einzelner Bestwert (Tagesform,
     // Übungsreihenfolge, Satzzahl) löst sonst Fehlalarme aus; mit weniger als 3 Vergleichseinheiten gar nicht
     const chMed = pct(last, median(prev));
-    if (ch >= 2) up.push(`${ex.name} +${fmt1(ch)} %`);
-    else if (prev.length >= 3 && chMed <= -5) down.push(`${ex.name} ${fmt1(chMed)} %`);
-    else if (isStagnating(data, ex.id)) flat.push(ex.name);
+    if (prev.length >= 3 && chMed <= -5) { if (ser[ser.length - 1].date >= lastReturn) down.push(`${ex.name} ${fmt1(chMed)} %${short}`); }
+    else if (ch != null && ch >= 2) up.push(`${ex.name} +${fmt1(ch)} %`);
+    else if (ch == null && chShort >= 2) early.push(`${ex.name} +${fmt1(chShort)} %`);
+    else if (isStagnating(data, ex.id)) flat.push(`${ex.name}${short}`);
   });
   if (up.length) add('good', `Kraft steigt: ${up.slice(0, 4).join(', ')}.`);
+  if (early.length) add('info', `Vorläufig, noch kein Krafttrend: ${early.slice(0, 4).join(', ')} (Vergleich unter 14 Tagen oder 3 Einheiten).`);
   if (flat.length) add('info', `Stagniert: ${flat.slice(0, 4).join(', ')} – die App wählt dafür automatisch eine Variante.`);
   if (down.length) add('warn', `Leistung gesunken: ${down.slice(0, 4).join(', ')}.`);
 
@@ -2214,7 +2310,7 @@ export function ruleReview(data, date = todayISO()) {
   const fatigue = down.length >= 2 || hardCount >= 2;
   const fatigueWhy = down.length >= 2 ? 'Leistung bei mehreren Übungen gesunken' : 'mehrfach viele Sätze unter dem Wdh.-Ziel';
   const recentDeload = data.sessions.some((s) => s.deload && age(s.date) >= 0 && age(s.date) < 10) && !deload;
-  const deloadNow = !deload && !deloadNext && fatigue && !recentDeload && !taper;
+  const deloadNow = !deload && !deloadNext && fatigue && !recentDeload && !taper && !reentry;
   const dropPlus = () => {
     for (let i = volumeAdjust.length - 1; i >= 0; i--) if (volumeAdjust[i].delta > 0) volumeAdjust.splice(i, 1);
     findings.forEach((f) => { if (f.text.startsWith('Unter dem Zielvolumen')) f.kind = 'info'; });
@@ -2258,6 +2354,9 @@ export function ruleReview(data, date = todayISO()) {
   // Finisher/Zone-2-Blöcke, Läufe und nachgetragene Ausdauer mit erfasster Dauer (cardioStimuli). Die Meldung
   // nennt, was gezählt wurde.
   let cardioMissing = false;
+  const noEasy = deload ? 0 : easyCardioDue(data, date);
+  const zone2Tip = 'Nächste Ausdauereinheit locker in Zone 2 (30–45 min) – bis dahin keine Intervalle und kein Finisher.';
+  if (noEasy) { add('info', `${noEasy} Ausdauereinheiten in 14 Tagen, keine davon locker.`); tips.unshift(zone2Tip); }
   if (goal.finisher && !deload) {
     const stimList = cardioStimuli(data, date);
     const stim = stimList.map((x) => x.kind);
@@ -2270,7 +2369,7 @@ export function ruleReview(data, date = todayISO()) {
         : needHard ? 'noch 1× Intervalle (z. B. 4 × 4 min zügig oder 6–10 × 30 s schnell)'
           : needEasy ? 'noch 1× 30–40 min locker in Zone 2' : 'noch 1× Intervalle oder 30–40 min locker in Zone 2';
       add(stim.length ? 'info' : 'warn', `${stim.length} von 2 Ausdauerreizen in den letzten 7 Tagen${which || '.'}`);
-      tips.unshift(`Ausdauer ergänzen: ${todo} – als Finisher, Laufeinheit (Andere Einheit) oder nachgetragen (Rad, Schwimmen …).`);
+      if (!noEasy) tips.unshift(`Ausdauer ergänzen: ${todo} – als Finisher, Laufeinheit (Andere Einheit) oder nachgetragen (Rad, Schwimmen …).`);
     }
   }
 
@@ -2286,10 +2385,18 @@ export function ruleReview(data, date = todayISO()) {
   let weightFocus = '';
   if (goal.weightGoal) {
     const ws = weightStatus(data, bw);
-    if (ws.pctWeek != null) {
+    if (ws.toGo != null && ws.toGo <= 0) add('good', 'Zielgewicht erreicht – Gewicht halten oder neues Ziel setzen.');
+    else if (ws.pctWeek != null) {
       const p = -ws.pctWeek;
       add(p < 0.25 ? 'info' : p <= 1 ? 'good' : 'warn', `Abnehm-Tempo ${fmt1(Math.abs(ws.pctWeek))} % pro Woche (Ziel 0,5–1 %).`);
-      if (p < 0.25) { tips.push('Gewicht sinkt kaum – etwa 200 kcal pro Tag weniger essen oder mehr Alltagsbewegung (Schritte).'); weightFocus = 'Abnehmen anschieben: ca. 200 kcal pro Tag weniger oder mehr Alltagsbewegung.'; }
+      // Stillstand über 4 Wochen (7-Tage-Mittel < 1 % gesunken): fehlendes Kaloriendefizit – Ernährung und
+      // Alltagsbewegung lösen das, nicht mehr Sätze (Garthe et al. 2011: ca. 0,7 % pro Woche schont Muskeln)
+      const nowW = bw[bw.length - 1]; const oldW = bw.filter((x) => daysBetween(x.date, nowW.date) >= 25).pop();
+      const loss4 = oldW && age(nowW.date) < 14 ? -pct(nowW.avg, oldW.avg) * 28 / daysBetween(oldW.date, nowW.date) : null;
+      if (loss4 != null && loss4 < 1) {
+        tips.unshift('Gewicht steht seit 4 Wochen: ca. 300–500 kcal Defizit pro Tag, mehr Schritte, Protein 1,6–2,2 g/kg.');
+        weightFocus = 'Kaloriendefizit herstellen: ca. 300–500 kcal pro Tag und mehr Schritte.';
+      } else if (p < 0.25) { tips.push('Gewicht sinkt kaum – etwa 200 kcal pro Tag weniger essen oder mehr Alltagsbewegung (Schritte).'); weightFocus = 'Abnehmen anschieben: ca. 200 kcal pro Tag weniger oder mehr Alltagsbewegung.'; }
       if (p > 1) { tips.push('Du nimmst sehr schnell ab – etwa 200–300 kcal pro Tag mehr essen, damit die Muskeln bleiben (Protein 1,6–2,2 g/kg).'); weightFocus = 'Langsamer abnehmen: ca. 200–300 kcal pro Tag mehr, Krafttraining und Protein halten die Muskeln.'; }
     }
   } else if (bw.length >= 2) {
@@ -2321,13 +2428,14 @@ export function ruleReview(data, date = todayISO()) {
     : deloadNow ? 'Erholen: Deload-Woche mit weniger Sätzen und −10 % Gewicht.'
     : fatigue && recentDeload ? 'Erholung zuerst: 2 Wochen weniger Sätze, Schlaf und Essen prüfen.'
     : fatigue && deloadNext && !deload ? 'Durchhalten bis zum Deload – nächste Woche bewusst leichter.'
+    : reentry ? `Wiedereinstieg: ${reentry === 1 ? 'die nächsten 2 Kraft-Einheiten' : 'die nächste Kraft-Einheit'} mit 2 Sätzen pro Übung, ca. −10 % Gewicht, 3 Wdh. Reserve.`
     : stale.length ? `Als Nächstes ${staleRegion}: ${stale.map((m) => MUSCLES[m]).join(', ')} hatten über 10 Tage keinen Satz.`
     : pause && !deload ? 'Nach der Pause: wieder ins gewohnte Training finden, Gewichte normal steigern.'
     : lowAttendance && goal.volumeFocus && !deload ? `Kraft-Einheiten einhalten: ${plannedStrength} pro Woche – nachgetragene Trainings ersetzen sie nicht.`
     : !regular ? `Regelmäßig trainieren: ${planned} Einheiten pro Woche.`
       : volumeAdjust.some((v) => v.delta > 0) ? `Mehr Sätze für ${volumeAdjust.filter((v) => v.delta > 0).map((v) => MUSCLES[v.muscle]).join(', ')}.`
         : deload ? 'Deload-Woche: erholen, Technik sauber halten.'
-          : weightFocus || (cardioMissing ? 'Zwei Ausdauerreize einplanen: 1× Intervalle, 1× 30–40 min Zone 2.'
+          : weightFocus || (noEasy ? 'Nächste Ausdauereinheit locker: 30–45 min Zone 2.' : cardioMissing ? 'Zwei Ausdauerreize einplanen: 1× Intervalle, 1× 30–40 min Zone 2.'
             : ['endurance', 'marathon'].includes(goal.id) ? 'Weiter so – überwiegend locker laufen, eine Qualitätseinheit pro Woche, Kraft erhalten.'
               : goal.id === 'hyrox' ? 'Weiter so – Läufe und Stationen im Wechsel, Kraft erhalten.'
                 : goal.id === 'sport' ? (goal.season === 'saison' ? 'Frisch für die Spiele bleiben – Kraft und Schnelligkeit erhalten.' : 'Weiter so – Kraft und Schnelligkeit für die Saison aufbauen.')
@@ -2363,10 +2471,13 @@ export function aiContext(data) {
   }));
   const trends = trackedExercises(data).filter(trendable).slice(0, 12).map((ex) => {
     const ser = exerciseSeries(data, ex.id);
+    const span = ser.length > 4 ? daysBetween(ser[ser.length - 5].date, ser[ser.length - 1].date) : null;
     return {
       id: ex.id, name: ex.name,
       e1rm_aktuell: ser.length ? ser[ser.length - 1].e1rm : null,
       e1rm_vor_4_einheiten: ser.length > 4 ? ser[ser.length - 5].e1rm : null,
+      tage_zwischen_den_werten: span,
+      ...(span == null || span < 14 ? { vorlaeufig: true } : {}),
       stagniert: isStagnating(data, ex.id),
     };
   });

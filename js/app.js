@@ -1,7 +1,7 @@
 import { EX, EQUIPMENT, LOCATIONS, MUSCLES, ACTIVITIES, ACT, INTENSITY, videoSearchUrl, youtubeId } from './exercises.js';
 import { load, save, todayISO, daysBetween, uid, exportJSON, importJSON, requestPersistence } from './store.js';
 import {
-  TEMPLATES, ROTATIONS, blockInfo, recommendTemplate, buildSession, rememberSlots, alternatives,
+  TEMPLATES, ROTATIONS, blockInfo, isStrengthTpl, reentryStep, reentryNote, REENTRY_SETS, recommendTemplate, buildSession, rememberSlots, alternatives,
   makeItem, estimateMinutes, bodyweightSeries, exerciseSeries, trackedExercises, weeklyVolume, isStagnating,
   activityAdjust, activitySummary, activityLoad, activityName, autoRunType,
   feedbackAdjust, sessionRecords, allRecords, PAIN_NAME, autoEffort,
@@ -465,6 +465,7 @@ function repeatSession(id) {
   if (!old) return;
   if (data.active) { toast('Schließe zuerst die laufende Einheit ab oder verwirf sie.'); return; }
   const { week, deload } = blockInfo(data);
+  const reentry = isStrengthTpl(old.template) && reentryStep(data) > 0;
   const blocks = old.blocks.map((b) => ({
     type: b.type, title: b.title,
     items: b.items.map((it) => {
@@ -472,16 +473,16 @@ function repeatSession(id) {
       if (!ex) return null;
       const tracked = ex.cat === 'strength' || ex.cat === 'power';
       const n = tracked ? Math.max(1, it.planned || 0, it.sets.length || (it.main ? 3 : 2)) : 0; // geplante Satzzahl
-      const ni = makeItem(data, ex, n, { lo: it.lo, hi: it.hi, main: it.main, rest: it.rest, deload });
+      const ni = makeItem(data, ex, reentry ? Math.min(n, REENTRY_SETS) : n, { lo: it.lo, hi: it.hi, main: it.main, rest: it.rest, deload, reentry });
       if (it.presc) ni.presc = it.presc;
       ['slotKey', 'prio', 'ss'].forEach((k) => { if (it[k] != null) ni[k] = it[k]; });
       return ni;
     }).filter(Boolean),
   })).filter((b) => b.items.length);
   const s = {
-    id: uid(), date: todayISO(), template: old.template, title: old.title, week, deload,
+    id: uid(), date: todayISO(), template: old.template, title: old.title, week, deload, ...(reentry ? { reentry } : {}),
     source: 'repeat', repeatOf: old.id, equipment: [...(old.equipment || [])], status: 'active', startedAt: Date.now(),
-    note: `Wiederholung der Einheit vom ${fmtDate(old.date)} – Gewichte nach deinem aktuellen Stand${deload ? ' (Deload: weniger Gewicht)' : ''}.`,
+    note: `Wiederholung der Einheit vom ${fmtDate(old.date)} – Gewichte nach deinem aktuellen Stand${deload ? ' (Deload: weniger Gewicht)' : ''}.${reentry ? ` ${reentryNote(reentryStep(data))}` : ''}`,
     blocks,
   };
   s.estMin = estimateMinutes(s);
@@ -1854,7 +1855,7 @@ document.addEventListener('click', async (e) => {
     case 'swap': swapModal(+t.dataset.b, +t.dataset.i); break;
     case 'do-swap': {
       const old = itemAt(t); const ex = EX[t.dataset.ex];
-      const n = makeItem(data, ex, Math.max(1, old.sets.length), { main: old.main, deload: data.active.deload });
+      const n = makeItem(data, ex, Math.max(1, old.sets.length), { main: old.main, deload: data.active.deload, reentry: data.active.reentry });
       n.slotKey = old.slotKey; n.prio = old.prio;
       if (old.ss) { n.ss = old.ss; n.rest = old.rest; }
       data.active.blocks[+t.dataset.b].items[+t.dataset.i] = n;

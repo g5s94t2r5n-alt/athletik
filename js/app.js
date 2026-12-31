@@ -3,7 +3,7 @@ import { load, save, todayISO, daysBetween, uid, exportJSON, importJSON, request
 import {
   TEMPLATES, ROTATIONS, blockInfo, isStrengthTpl, reentryStep, reentryNote, REENTRY_SETS, recommendTemplate, buildSession, rememberSlots, alternatives,
   makeItem, estimateMinutes, bodyweightSeries, exerciseSeries, trackedExercises, weeklyVolume, isStagnating,
-  activityAdjust, activitySummary, activityLoad, activityName, autoRunType,
+  activityAdjust, finisherAdvice, activitySummary, activityLoad, activityName, autoRunType,
   feedbackAdjust, sessionRecords, allRecords, PAIN_NAME, autoEffort,
   tempoText, intervalPhases, bodyCompSeries, compAdjust, TEMPLATE_GROUPS, groupOf, nextVariant,
   HR_ZONES, hrBase, hrRange, hrPlan, hrSummary, painFocus, ruleReview, defaultRest, goalRir,
@@ -22,6 +22,7 @@ let view = 'today';
 let busy = null;
 let todayTpl = null;
 let runType = 'auto';
+let finisher = null; // Antwort auf „Finisher einbauen?“, null = Empfehlung
 let progressEx = null;
 let openHistory = null;
 const persist = () => { if (DEMO) return; if (!save(data)) toast('Speichern fehlgeschlagen – bitte Backup exportieren.'); };
@@ -122,6 +123,8 @@ function renderToday() {
   const reviewDue = data.sessions.length + (data.activities || []).length >= 2 && (!data.coach || daysBetween(data.coach.date, todayISO()) >= 7);
   const last = data.sessions[data.sessions.length - 1];
   const loc = data.location || 'gym';
+  const fin = finisherAdvice(data, { templateId: todayTpl, equip: equipFor(loc) });
+  const finOn = fin && (finisher ?? fin.yes);
   return `
   <header class="page-head">
     <h1>Heute</h1>
@@ -187,7 +190,7 @@ function renderToday() {
     <div class="opt">
       <div class="opt-label"><span>Wie fühlst du dich?</span><button class="chip small ${soreActive(data) ? 'on' : ''}" data-action="sore-toggle">${soreActive(data) ? 'Muskelkater ✓' : '+ Muskelkater'}</button></div>
       <div class="seg">${FEELS.map(([k, l]) => `<button class="${feelToday() === k ? 'on' : ''}" data-action="feel" data-v="${k}">${l}</button>`).join('')}</div>
-      ${feelToday() === 'normal' ? '' : `<p class="muted small">${feelToday() === 'tired' ? '1 Satz weniger, weniger Sprünge, kein Finisher.' : '1 Satz mehr bei den Hauptübungen.'}</p>`}
+      ${feelToday() === 'normal' ? '' : `<p class="muted small">${feelToday() === 'tired' ? `1 Satz weniger, weniger Sprünge${fin ? '' : ', kein Finisher'}.` : '1 Satz mehr bei den Hauptübungen.'}</p>`}
       ${soreActive(data) ? `<p class="muted small">${soreMuscles(data).length ? 'Bis morgen weniger Last für diese Muskeln.' : 'Wo hast du Muskelkater?'}</p>
       <div class="chips">${Object.entries(MUSCLE_NAME).map(([k, l]) => `<button class="chip small ${soreMuscles(data).includes(k) ? 'on' : ''}" data-action="sore-muscle" data-id="${k}">${l}</button>`).join('')}</div>` : ''}
     </div>
@@ -195,6 +198,11 @@ function renderToday() {
       <div class="opt-label"><span>Zeit heute <span class="muted">in Minuten</span></span></div>
       <div class="seg">${[30, 45, 60, 75, 90, 105].map((m) => `<button class="${data.profile.duration === m ? 'on' : ''}" data-action="dur" data-min="${m}">${m}</button>`).join('')}</div>
     </div>
+    ${fin ? `<div class="opt">
+      <div class="opt-label">Finisher einbauen?</div>
+      <div class="seg">${[[true, 'Ja'], [false, 'Nein']].map(([v, l]) => `<button class="${finOn === v ? 'on' : ''}" data-action="finisher" data-v="${v ? 1 : 0}">${l}${fin.yes === v ? ' ★' : ''}</button>`).join('')}</div>
+      <p class="muted small"><b>${fin.yes ? 'Empfohlen' : 'Nicht empfohlen'}:</b> ${esc(fin.why)}</p>
+    </div>` : ''}
   </section>
 
   ${(() => { const pf = painFocus(data); return pf.length ? `<div class="card soft"><div class="label">Ausgleich bei Beschwerden</div>
@@ -209,7 +217,7 @@ function renderToday() {
     <p>${sf.map((f) => `<b>${esc(MUSCLE_NAME[f.muscle])}</b> – ${what(f)}${fast(f)} (bis ${fmtDate(f.until)}).`).join('<br>')} <button class="link" data-action="guide" data-sec="muskel">Erklärung</button></p>
     <div class="chips">${sf.map((f) => `<button class="chip small" data-action="strain-clear" data-m="${f.muscle}">${esc(MUSCLE_NAME[f.muscle])} wieder gut ✓</button>`).join('')}</div></div>`;
   })()}
-  ${(() => { const n = [...(todayTpl === 'REG' ? [] : activityAdjust(data, TEMPLATES[todayTpl].focus).notes), ...(todayTpl === 'RUN' ? [] : feedbackAdjust(data, todayTpl).notes), ...(TEMPLATES[todayTpl].slots.length ? compAdjust(data).notes : [])]; return n.length ? `<div class="card soft"><div class="label">Berücksichtigt</div><p>${n.map(esc).join('<br>')}</p></div>` : ''; })()}
+  ${(() => { const act = activityAdjust(data, TEMPLATES[todayTpl].focus); const n = [...(todayTpl === 'REG' ? [] : [...(act.condWhy && !fin ? [`Kein Ausdauer-Finisher – ${act.condWhy}`] : []), ...act.notes]), ...(todayTpl === 'RUN' ? [] : feedbackAdjust(data, todayTpl).notes), ...(TEMPLATES[todayTpl].slots.length ? compAdjust(data).notes : [])]; return n.length ? `<div class="card soft"><div class="label">Berücksichtigt</div><p>${n.map((x) => esc(fin ? x.replace(/ und kein (intensiver )?Finisher| \(kein intensiver Finisher\)/, '') : x)).join('<br>')}</p></div>` : ''; })()}
 
   <div class="cta-bar"><button class="btn primary" data-action="plan-rule" ${busy ? 'disabled' : ''}>Training erstellen<small>${todayTpl === 'RUN' ? esc(EX[runType === 'auto' ? autoRunType(data).id : runType]?.name || 'Laufeinheit') : `${esc(shortTpl(todayTpl))} · ${data.profile.duration} min`}</small></button></div>
   <div class="actions">
@@ -254,9 +262,10 @@ function startPlan() {
   // Laufeinheit: kein Trainingsort, keine Geräte nötig
   const equip = todayTpl === 'RUN' ? [] : equipFor(data.location || 'gym');
   if (todayTpl !== 'RUN') data.equipment = equip;
-  const session = buildSession(data, { templateId: todayTpl, equip, runType });
+  const session = buildSession(data, { templateId: todayTpl, equip, runType, finisher });
   session.estMin = estimateMinutes(session);
   data.active = session;
+  finisher = null;
   runType = 'auto'; // nächstes Mal wieder den aktuellen Vorschlag vorauswählen
   persist();
   keepAwake(true);
@@ -1811,6 +1820,7 @@ document.addEventListener('click', async (e) => {
       persist(); render(); break;
     }
     case 'plan-rule': startPlan(); break;
+    case 'finisher': finisher = t.dataset.v === '1'; render(); break;
     case 'feel': data.today = { date: todayISO(), feel: t.dataset.v }; persist(); render(); break;
     case 'set-done': {
       const it = itemAt(t); const st = it.sets[+t.dataset.s];

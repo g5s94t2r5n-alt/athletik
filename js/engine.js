@@ -1745,13 +1745,14 @@ export function activityAdjust(data, focus) {
   const weekCardio = week.filter((a) => ACT[a.type]?.cardio && a.intensity !== 'leicht' && Number(a.minutes) >= 20);
   const legs = last2.filter((a) => ACT[a.type]?.legs && a.intensity === 'hart');
   const notes = [];
-  let dropCond = false;
-  if (hardCardio.length) { dropCond = true; notes.push(`Kein Ausdauer-Finisher – ${activityName(hardCardio[0])} (${hardCardio[0].intensity}) war erst vor Kurzem.`); }
-  else if (weekCardio.length >= 2) { dropCond = true; notes.push(`Kein Ausdauer-Finisher – diese Woche schon ${weekCardio.length}× Ausdauer nachgetragen.`); }
-  else if (easyCardioDue(data)) { dropCond = true; notes.push('Kein Ausdauer-Finisher – zuletzt war keine Ausdauer locker, als Nächstes 30–45 min Zone 2.'); }
+  // Grund gegen einen Finisher (leer = keiner); steht bei der Finisher-Abfrage, sonst unter „Berücksichtigt“
+  let condWhy = '';
+  if (hardCardio.length) condWhy = `${activityName(hardCardio[0])} (${hardCardio[0].intensity}) war erst vor Kurzem.`;
+  else if (weekCardio.length >= 2) condWhy = `Diese Woche schon ${weekCardio.length}× Ausdauer nachgetragen.`;
+  else if (easyCardioDue(data)) condWhy = 'Zuletzt war keine Ausdauer locker, als Nächstes 30–45 min Zone 2.';
   const reducePower = legs.length > 0 && focus !== 'upper';
   if (reducePower) notes.push(`Beine durch ${activityName(legs[0])} vorbelastet – weniger Sprünge, nur mit voller Qualität.`);
-  return { dropCond, reducePower, notes };
+  return { dropCond: !!condWhy, condWhy, reducePower, notes };
 }
 
 // Sportart-Ziel: Übungsvorlieben, Prioritäten und Sätze der Sportart auf den Slot anwenden.
@@ -1778,7 +1779,48 @@ function sportSlot(goal, tpl, sd) {
   };
 }
 
-export function buildSession(data, { templateId, equip, runType }) {
+// Ausdauerreize der letzten 6 Tage, gezählt wie im Wochen-Check
+const recentStimuli = (data) => cardioStimuli(data, todayISO(), 6).length;
+
+// Einheiten, vor denen nach einem Finisher gefragt wird: alle mit Kraftteil. Nicht bei Lauf, HYROX, Regeneration,
+// Spielausdauer (Ausdauer ist dort Hauptinhalt) und Aktivierung vor dem Spiel
+const asksFinisher = (tpl) => tpl.slots.length > 0 && !tpl.light && !tpl.condMain && tpl.cond !== 'zone2';
+const finisherForms = (data, tpl, equip) => {
+  const strainIds = strainAvoid(data);
+  return COND[tpl.cond || 'short'].map((id) => EX[id]).filter((e) => available(e, equip) && !strainIds.includes(e.id));
+};
+
+// Einzige Stelle, die über „Finisher ja/nein“ entscheidet: gilt für den Plan und die Abfrage vor dem Training
+export function finisherRule(data, templateId) {
+  const tpl = TEMPLATES[templateId];
+  const goal = goalOf(data);
+  const no = (why) => ({ yes: false, why });
+  if (feelOf(data) === 'tired') return no('Du bist heute müde.');
+  const act = activityAdjust(data, tpl.focus);
+  if (act.dropCond) return no(act.condWhy);
+  if (feedbackAdjust(data, templateId).dropCond) return no('Zuletzt lagen viele Sätze unter dem Wdh.-Ziel.');
+  const ca = compAdjust(data);
+  if (ca.dropCond) return no('Muskelerhalt hat gerade Vorrang.');
+  if (!goal.finisher && !ca.addCond) return no(goal.id === 'sport' ? 'Ausdauer kommt aus dem Teamtraining.' : goal.id === 'strength' ? 'Bei deinem Ziel hat Kraft Vorrang.' : 'Ausdauer kommt aus deinen Laufeinheiten.');
+  if (!tpl.cond) return no('Im Plan an anderen Tagen vorgesehen.');
+  const n = recentStimuli(data);
+  return { yes: true, why: n < 2 ? `Erst ${n} von 2 Ausdauerreizen in den letzten 6 Tagen.` : ca.addCond ? 'Hilft, Körperfett zu senken.' : 'Passt zu deinem Ziel.' };
+}
+
+// Empfehlung für die Abfrage; null = keine Frage (Einheit ohne Finisher oder keine passende Form möglich)
+export function finisherAdvice(data, { templateId, equip }) {
+  const tpl = TEMPLATES[templateId];
+  if (!asksFinisher(tpl) || !finisherForms(data, tpl, equip).length) return null;
+  const rule = finisherRule(data, templateId);
+  // Sagt die Regel ja, kann der Finisher noch an der Zeit scheitern
+  if (rule.yes && !buildSession(data, { templateId, equip }).blocks.some((b) => b.type === 'conditioning')) {
+    return { yes: false, why: `${data.profile.duration} min sind knapp, Kraft geht vor.` };
+  }
+  return rule;
+}
+
+// finisher: true/false = Antwort auf die Abfrage, sonst entscheidet die Regel
+export function buildSession(data, { templateId, equip, runType, finisher = null }) {
   if (templateId === 'RUN') return buildRunSession(data, { equip, runType });
   if (templateId === 'HYX') return buildHyroxSession(data, { equip });
   const tpl = TEMPLATES[templateId];
@@ -1892,10 +1934,15 @@ export function buildSession(data, { templateId, equip, runType }) {
   // Sprints nie mit ermüdeten Beinbeugern (z. B. nach Nordic Curls)
   if (strengthBlock && !tpl.condMain) blocks.push(strengthBlock);
   const matchDay = mi && (mi.toMatch === 0 || mi.sinceMatch === 0);
-  if (tpl.cond && !((actAdj.dropCond || fb.dropCond || ca.dropCond) && tpl.cond !== 'zone2') && (goal.finisher || ca.addCond || tpl.cond === 'zone2' || tpl.condMain) && !(matchDay && templateId === 'REG')) {
+  const asked = asksFinisher(tpl);
+  const forced = asked && finisher === true;
+  const withCond = asked ? finisher ?? finisherRule(data, templateId).yes
+    : tpl.cond === 'zone2' ? !(matchDay && templateId === 'REG')
+      : tpl.condMain && !(actAdj.dropCond || fb.dropCond || ca.dropCond);
+  if (withCond) {
     // Finisher wechselt (bei Zielen mit Abwechslung) reihum zwischen den drei passendsten Formen
-    const cands = COND[tpl.cond].map((id) => EX[id]).filter((e) => available(e, equip) && !strainIds.includes(e.id));
-    const prevCond = rotate && ['short', 'long'].includes(tpl.cond) ? data.sessions.filter((s) => s.template === templateId && s.blocks.some((b) => b.type === 'conditioning')).length : 0;
+    const cands = finisherForms(data, tpl, equip);
+    const prevCond = rotate && asked ? data.sessions.filter((s) => s.template === templateId && s.blocks.some((b) => b.type === 'conditioning')).length : 0;
     const c = cands.length ? cands[prevCond % Math.min(ROTATE_TOP, cands.length)] : null;
     if (c) blocks.push({ type: 'conditioning', title: tpl.cond === 'zone2' ? 'Ausdauer – locker' : tpl.condMain ? 'Spielausdauer – wiederholte Sprints' : 'Ausdauer-Finisher', items: [makeItem(data, c, 0)] });
   }
@@ -1922,9 +1969,8 @@ export function buildSession(data, { templateId, equip, runType }) {
   // Zone-2-Teil der Regeneration und Spielausdauer sind Hauptinhalt und werden nicht gestrichen
   // Ziele mit Finisher: Fehlen diese Woche noch Ausdauerreize (Ziel 2), bleibt ein kurzer Finisher auch bei
   // knapper Zeit – dafür fällt eher eine Ergänzungsübung weg
-  const stimWeek = cardioStimuli(data, todayISO(), 6).length; // gezählt wie im Wochen-Check
-  const keepShort = !!goal.finisher && stimWeek < 2 && data.profile.duration >= 45;
-  fitDuration(session, data.profile.duration, equip, !!tpl.condMain || tpl.cond === 'zone2', goal.reps !== 'strength' && !tpl.light, keepShort);
+  const keepShort = !!goal.finisher && recentStimuli(data) < 2 && data.profile.duration >= 45;
+  fitDuration(session, data.profile.duration, equip, !!tpl.condMain || tpl.cond === 'zone2', goal.reps !== 'strength' && !tpl.light, keepShort, forced);
   // Dehnungen erst jetzt endgültig wählen – passend zu den Übungen, die nach dem Kürzen übrig sind
   refreshStretches(data, session, equip);
   return session;
@@ -1952,8 +1998,8 @@ function makeSupersets(session, over) {
 }
 
 // Kürzt nach Priorität, bis die Einheit in die gewünschte Zeit passt. Bei Hypertrophie-Zielen zuerst
-// Supersätze statt Übungen zu streichen.
-function fitDuration(session, minutes, equip, keepCond = false, superset = false, keepShort = false) {
+// Supersätze statt Übungen zu streichen. forced = Finisher ausdrücklich gewünscht, wird nie gestrichen.
+function fitDuration(session, minutes, equip, keepCond = false, superset = false, keepShort = false, forced = false) {
   const strength = session.blocks.find((b) => b.type === 'strength');
   const power = session.blocks.find((b) => b.type === 'power');
   const items = () => [...(strength ? strength.items : []), ...(power ? power.items : [])].reverse();
@@ -1981,7 +2027,7 @@ function fitDuration(session, minutes, equip, keepCond = false, superset = false
     const big2 = items().find((it) => it.prio === 2 && it.sets.length > 2);
     if (big2) { big2.sets.pop(); continue; }
     const c = session.blocks.find((b) => b.type === 'conditioning');
-    if (c && minutes < 60 && !keepCond && !keepShort) { session.blocks.splice(session.blocks.indexOf(c), 1); continue; }
+    if (c && minutes < 60 && !keepCond && !keepShort && !forced) { session.blocks.splice(session.blocks.indexOf(c), 1); continue; }
     const big1 = items().find((it) => it.prio === 1 && !it.main && it.sets.length > 2);
     if (big1) { big1.sets.pop(); continue; }
     const p2 = items().find((it) => it.prio === 2 && !it.keep);
@@ -1999,7 +2045,7 @@ function fitDuration(session, minutes, equip, keepCond = false, superset = false
     const warm = session.blocks.find((b) => b.type === 'warmup');
     if (warm && warm.items.length > 3) { warm.items.pop(); continue; }
     const c2 = session.blocks.find((b) => b.type === 'conditioning');
-    if (c2 && keepShort && minutes < 60) { session.blocks.splice(session.blocks.indexOf(c2), 1); continue; }
+    if (c2 && keepShort && !forced && minutes < 60) { session.blocks.splice(session.blocks.indexOf(c2), 1); continue; }
     break;
   }
   // Sehr wenig Zeit (z. B. 30 min): Kurzeinheit – höchstens eine Schnellkraftübung, Hauptübungen mit

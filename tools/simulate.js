@@ -620,3 +620,43 @@ export function ruleIdeasBattery() {
   eng.clearCaches();
   return out;
 }
+
+// ---------- Finisher-Abfrage vor dem Training ----------
+export function finisherBattery() {
+  const out = [];
+  const check = (ok, text) => out.push({ ok: !!ok, text });
+  const ago = (n) => st.todayISO(new RealDate(RealDate.now() - n * 86400000));
+  const mk = (profile = {}, extra = {}) => ({ ...st.normalize({ sessions: [], activities: [], profile: { days: 4, goal: 'muscle', setup: true, duration: 75, ...profile } }), ...extra });
+  const has = (s) => s.blocks.some((b) => b.type === 'conditioning');
+  const run = (d, templateId, finisher, equip = ALL) => { eng.clearCaches(); return eng.buildSession(d, { templateId, equip, finisher }); };
+  const adv = (d, templateId, equip = ALL) => { eng.clearCaches(); return eng.finisherAdvice(d, { templateId, equip }); };
+  const cases = [
+    ['Muskelaufbau, noch keine Ausdauer', mk(), 'UK_A', true],
+    ['Einheit ohne Finisher im Plan', mk(), 'OK_A', false],
+    ['müde', mk({}, { today: { date: ago(0), feel: 'tired' } }), 'UK_A', false],
+    ['HIIT hart gestern', mk({}, { activities: [{ id: 'a', type: 'hiit', date: ago(1), minutes: 30, intensity: 'hart' }] }), 'UK_A', false],
+    ['keine lockere Ausdauer', mk({}, { activities: [5, 9].map((n) => ({ id: `z${n}`, type: 'cycling', date: ago(n), minutes: 30, intensity: 'mittel' })) }), 'UK_A', false],
+    ['Kraftaufbau', mk({ goal: 'strength' }), 'UK_A', false],
+    ['30 min', mk({ duration: 30 }), 'UK_A', false],
+  ];
+  for (const [name, d, tpl, want] of cases) {
+    const before = JSON.stringify(d);
+    const a = adv(d, tpl);
+    check(a && a.yes === want && a.why, `${name}: ${a?.yes ? 'empfohlen' : 'nicht empfohlen'} (${a?.why})`);
+    check(has(run(d, tpl)) === want, `${name}: ohne Antwort gilt die Empfehlung`);
+    check(has(run(d, tpl, true)) && !has(run(d, tpl, false)), `${name}: Ja baut ein, Nein lässt weg`);
+    check(JSON.stringify(d) === before, `${name}: Abfrage ändert keine Daten`);
+  }
+  for (const t of ['RUN', 'HYX', 'REG', 'SP_C', 'PRIME']) check(adv(mk({ goal: 'sport' }), t) === null, `${t}: keine Frage`);
+  // Empfehlung und Plan stimmen für jede Einheit, jedes Ziel und jede Dauer überein; „Ja“ wirkt immer
+  let n = 0; const bad = [];
+  for (const goal of Object.keys(GOAL)) for (const duration of [30, 45, 60, 75, 105]) for (const t of Object.keys(eng.TEMPLATES)) for (const equip of [ALL, []]) {
+    const d = mk({ goal, duration }); const a = adv(d, t, equip);
+    if (!a) continue;
+    n += 1;
+    if (a.yes !== has(run(d, t, null, equip)) || !has(run(d, t, true, equip)) || has(run(d, t, false, equip))) bad.push(`${goal}/${t}/${duration}`);
+  }
+  check(n > 0 && !bad.length, `${n} Kombinationen geprüft${bad.length ? `, falsch: ${bad.slice(0, 5).join(', ')}` : ''}`);
+  eng.clearCaches();
+  return out;
+}

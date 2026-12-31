@@ -7,6 +7,7 @@ Läuft vom iPhone-Homescreen wie eine normale App, auch offline im Gym. Kein App
 
 - **Equipment vor jedem Training wählen** (oder Preset: Studio, Home-Gym, Hotel, Körpergewicht, Draußen) → passender Plan
 - **Planung komplett ohne KI** mit eingebauter, evidenzbasierter Regel-Logik – inkl. Befinden des Tages (fit/normal/müde), dauerhafter Problemzonen und schwerster Kurzhantel im Home-Gym
+- **Finisher-Abfrage** vor dem Training: Ja/Nein mit Empfehlung und kurzer Begründung
 - **Persönliche Rekorde** mit Feier nach dem Training und Rekordliste
 - **Kurze Umfrage nach dem Training** (Gefallen, Beschwerden) + automatische Belastungseinschätzung aus den Wdh. – die nächsten Einheiten passen sich an
 - **Richtwerte in kg** für jede Übung – aus deinen letzten Gewichten, passend zum Trainingsziel

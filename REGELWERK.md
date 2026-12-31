@@ -330,6 +330,13 @@ Du trägst nur **Gewicht und Wiederholungen** ein. Daraus leitet die App ab:
 - **Befinden heute:** Vor dem Training „Fit / Normal / Müde“. Müde → 1 Satz weniger pro Übung,
   weniger Sprünge, kein Finisher, Lauf nur locker; fit → Hauptübungen +1 Satz (nicht im Deload).
   Das ist eine einfache Form der Autoregulation per Selbsteinschätzung.
+- **Finisher-Abfrage:** Vor jeder Einheit mit Kraftteil fragt die App „Finisher einbauen?“. Die Empfehlung (★) ist
+  vorausgewählt und kurz begründet. Ohne Änderung gilt sie. Nicht empfohlen wird er, wenn du müde bist, nach
+  harter oder schon ausreichender Ausdauer (s. Abschnitt 2), nach einer zu schweren Einheit, wenn der Muskelerhalt
+  Vorrang hat, bei Zielen ohne Finisher, in Einheiten, für die der Plan keinen vorsieht (die Reize verteilen sich
+  auf die anderen Tage), oder wenn die Zeit nicht reicht. „Ja“ baut ihn trotzdem ein, auch bei knapper Zeit: Dann
+  fallen eher Ergänzungsübungen weg. „Nein“ lässt ihn weg. Die Antwort gilt nur für diese Einheit. Keine Frage
+  gibt es bei Lauf, HYROX, Regeneration, Spielausdauer und Aktivierung vor dem Spiel.
 - **Schwerste Kurzhantel (Home-Gym):** Liegt der Richtwert darüber, nimmt die App das Hantel-Maximum
   und hebt den Wdh.-Bereich an (z. B. 14–20). Auch hohe Wdh. nahe am Muskelversagen bauen Muskeln
   auf (Schoenfeld 2021).

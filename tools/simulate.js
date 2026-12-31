@@ -490,6 +490,84 @@ export function deloadBattery() {
   return out;
 }
 
+// ---------- Regeln aus dem Wochen-Check vom 30.12.2026 ----------
+export function reentryBattery() {
+  const out = [];
+  const check = (ok, text) => out.push({ ok: !!ok, text });
+  const ago = (n) => st.todayISO(new RealDate(RealDate.now() - n * 86400000));
+  const lift = (id, w, n = 3, r = 8) => ({ exId: id, main: true, lo: 6, hi: 10, sets: Array.from({ length: n }, () => ({ w, r: String(r), done: true })) });
+  const S = (d, items, extra = {}) => ({ id: `r${d}`, date: ago(d), template: d % 2 ? 'OK_A' : 'UK_A', autoEffort: 'right', blocks: [{ type: 'strength', items }], ...extra });
+  const mk = (sessions, prof = {}, more = {}) => { eng.clearCaches(); return { ...st.normalize({ sessions: [], activities: [], profile: { days: 4, goal: 'muscle', setup: true, duration: 90, ...prof } }), sessions, ...more }; };
+  const build = (d) => eng.buildSession(d, { templateId: 'OK_A', equip: ALL });
+  const work = (s) => s.blocks.filter((b) => ['power', 'strength'].includes(b.type)).flatMap((b) => b.items);
+  const txt = (r) => r.findings.map((x) => x.text).join(' ');
+  // 1. Wiedereinstieg
+  const [lo, hi] = EX.bench_press.reps;
+  const own = (w, r) => ({ ...lift('bench_press', w, 3, r), lo, hi });
+  const bench = (g) => mk([S(g + 4, [own(80, lo)]), S(g, [own(80, hi)])]);
+  let s = build(bench(10));
+  let b = work(s).find((i) => i.exId === 'bench_press');
+  check(s.reentry && work(s).every((i) => i.sets.length <= 2) && /3 Wdh. in Reserve/.test(s.note), `10 Tage Pause: höchstens ${Math.max(...work(s).map((i) => i.sets.length))} Sätze pro Übung, Hinweis in der Einheit`);
+  check(!b || b.sets[0].tw === 72.5, `10 Tage Pause: Bankdrücken 80 → ${b ? b.sets[0].tw : 'nicht im Plan'} kg`);
+  s = build(bench(9));
+  check(!s.reentry && work(s).some((i) => i.sets.length > 2), '9 Tage Pause: normale Einheit');
+  check(!build(mk([])).reentry, 'Ohne Verlauf: kein Wiedereinstieg');
+  const back = mk([S(16, [lift('bench_press', 80)]), S(2, [lift('bench_press', 72.5, 2)], { reentry: true, autoEffort: 'easy' })]);
+  const t = eng.target(back, EX.bench_press, 6, 10, false);
+  check(t.w === 80 && !eng.feedbackAdjust(back, 'OK_A').mainDelta, `Nach dem Wiedereinstieg: wieder ${t.w} kg, kein Zusatzsatz wegen „zu leicht“`);
+  check(eng.reentryStep(back) === 2 && build(back).reentry, 'Zweite Einheit nach der Pause: noch Wiedereinstieg');
+  check(eng.reentryStep(mk([...back.sessions, S(0, [lift('bench_press', 72.5, 2)], { reentry: true })])) === 0, 'Dritte Einheit: wieder normal');
+  check(/^FB_/.test(eng.recommendTemplate(bench(10)).id) && /^FB_/.test(eng.recommendTemplate(back).id) && !/^FB_/.test(eng.recommendTemplate(bench(9)).id), 'Wiedereinstieg: Ganzkörper empfohlen, sonst geteilt');
+  // Deload-Zähler: 4 belastete Wochen, dann Pause bis heute (Woche 5 wäre Deload)
+  const load = (gap, n = 4) => Array.from({ length: n * 7 }, (_, i) => i).filter((i) => PATTERN[4].includes(i % 7)).map((i) => S(n * 7 - i + gap, [lift('bench_press', 80)]));
+  let d = mk(load(3), {}, { block: { start: ago(31), n: 0 } });
+  check(eng.blockInfo(d).deload, 'Nach 4 belasteten Wochen ohne Pause: Deload fällig');
+  d = mk(load(3).filter((x) => x.date < ago(9)), {}, { block: { start: ago(31), n: 0 } });
+  let bi = eng.blockInfo(d);
+  check(!bi.deload && !bi.deloadNext && bi.loadWeeks === 0, `Pause ≥ 10 Tage: kein Deload, Zähler ${bi.loadWeeks}`);
+  let r = eng.ruleReview(d);
+  check(/Wiedereinstieg/.test(r.focus) && !r.deloadNow, `Fokus: ${r.focus}`);
+  d = mk([S(14, [lift('bench_press', 80, 3, 4)], { autoEffort: 'too_hard' }), S(13, [lift('bench_press', 80, 3, 4)], { autoEffort: 'too_hard' }), S(12, [lift('bench_press', 80, 3, 4)], { autoEffort: 'too_hard' })]);
+  check(!eng.ruleReview(d).deloadNow, 'Zu schwere Einheiten vor der Pause: kein Deload nach der Pause');
+  // Gespeicherte Einheiten enthalten nur erledigte Sätze; it.planned = geplante
+  const part = (n) => load(3).map((x) => ({ ...x, blocks: [{ type: 'strength', items: [{ ...lift('bench_press', 80, n), planned: 4 }] }] }));
+  bi = eng.blockInfo(mk(part(1), {}, { block: { start: ago(31), n: 0 } }));
+  check(!bi.deload && bi.loadWeeks === 0, 'Einheiten mit 1 von 4 Sätzen: keine belasteten Wochen');
+  bi = eng.blockInfo(mk(load(3).map((x) => ({ ...x, logged: true, intensity: 'hart', minutes: 60 })), {}, { block: { start: ago(31), n: 0 } }));
+  check(bi.deload, 'Nachgetragenes hartes Krafttraining zählt als Belastung');
+  // Ausdauer: keine lockere Einheit in 14 Tagen
+  const act = (n, intensity) => ({ id: `e${n}`, type: 'jogging', date: ago(n), minutes: 60, intensity });
+  const lose = (activities, extra = {}) => mk([S(3, [lift('bench_press', 80)])], { goal: 'lose', days: 4, goalWeight: '' }, { activities, ...extra });
+  const cond = (x) => eng.buildSession(x, { templateId: 'FB_A', equip: ALL }).blocks.some((k) => k.type === 'conditioning');
+  d = lose([act(12, 'hart'), act(9, 'mittel')]);
+  check(eng.easyCardioDue(d) === 2 && eng.autoRunType(d).id === 'run_easy' && !cond(d) && eng.ruleReview(d).tips.some((x) => /Zone 2 \(30–45/.test(x)), 'Zwei Ausdauereinheiten, keine locker: nächste Zone 2, kein Finisher');
+  d = lose([act(12, 'hart'), act(9, 'leicht')]);
+  check(!eng.easyCardioDue(d) && cond(d), 'Eine davon locker: Finisher wie gewohnt');
+  // Abnehmen: Gewicht steht seit 4 Wochen
+  const kgs = (a, z) => ({ bodyweight: Array.from({ length: 30 }, (_, i) => ({ date: ago(29 - i), kg: a + ((z - a) * i) / 29 })) });
+  const deficit = (x) => eng.ruleReview(x).tips.some((q) => /300–500 kcal/.test(q));
+  check(deficit(lose([], kgs(69, 69))) && !deficit(lose([], kgs(70, 68))), 'Gewicht steht seit 4 Wochen: Hinweis aufs Kaloriendefizit, bei −2 kg nicht');
+  d = lose([], kgs(69, 69)); d.profile.goalWeight = '70';
+  check(!deficit(d), 'Zielgewicht erreicht: kein Defizit-Hinweis');
+  // 2. Krafttrend
+  const series = (days) => mk(days.map(([x, w]) => S(x, [lift('bench_press', w)])));
+  let tx = txt(eng.ruleReview(series([[8, 60], [5, 60], [3, 60], [1, 80]])));
+  check(/Vorläufig, noch kein Krafttrend: [^.]*Bankdrücken/.test(tx) && !/Kraft steigt/.test(tx), 'Sprung in 7 Tagen: vorläufig, kein Trend');
+  tx = txt(eng.ruleReview(series([[16, 60], [1, 80]].concat([[8, 62.5]]).sort((x, y) => y[0] - x[0]))));
+  check(!/Kraft steigt/.test(tx), '15 Tage, aber nur 2 Einheiten Abstand: kein Trend');
+  tx = txt(eng.ruleReview(series([[18, 60], [14, 60], [11, 62.5], [7, 62.5], [4, 65], [1, 65]])));
+  check(/Kraft steigt: [^.]*Bankdrücken[^.]*\+8,3/.test(tx) && !/Vorläufig/.test(tx), '17 Tage und 5 Einheiten: echter Trend');
+  // 3. Volumen: Lücke im Plan oder verpasste Einheiten
+  const full = (days, chest) => days.map((x) => S(x, [lift('bench_press', 80, chest), lift('back_squat', 100, 4), lift('bb_row', 70, 4)]));
+  const chestAdj = (sessions) => { const q = eng.ruleReview(mk(sessions, { duration: 120 })); return { v: q.volumeAdjust.find((x) => x.muscle === 'brust'), t: txt(q) }; };
+  let q = chestAdj([...full([13, 12, 10, 8], 1), ...full([3], 1)]);
+  check(q.v && q.v.delta === 2 && /Lücke im Plan/.test(q.v.reason), `Brust auch in vollständiger Woche < 50 %: ${q.v ? `+${q.v.delta}` : 'keine Erhöhung'} trotz Ausfällen`);
+  q = chestAdj([...full([20, 19, 17, 15], 4), ...full([12, 10, 5, 4, 2], 1)]);
+  check(!(q.v && q.v.delta > 0), 'Brust in vollständiger Woche im Ziel, danach Ausfälle: keine Erhöhung');
+  eng.clearCaches();
+  return out;
+}
+
 // ---------- Regel-Ideen aus den Claude-Checks (Dez. 2026) ----------
 export function ruleIdeasBattery() {
   const out = [];
@@ -557,6 +635,7 @@ export function finisherBattery() {
     ['Einheit ohne Finisher im Plan', mk(), 'OK_A', false],
     ['müde', mk({}, { today: { date: ago(0), feel: 'tired' } }), 'UK_A', false],
     ['HIIT hart gestern', mk({}, { activities: [{ id: 'a', type: 'hiit', date: ago(1), minutes: 30, intensity: 'hart' }] }), 'UK_A', false],
+    ['keine lockere Ausdauer', mk({}, { activities: [5, 9].map((n) => ({ id: `z${n}`, type: 'cycling', date: ago(n), minutes: 30, intensity: 'mittel' })) }), 'UK_A', false],
     ['Kraftaufbau', mk({ goal: 'strength' }), 'UK_A', false],
     ['30 min', mk({ duration: 30 }), 'UK_A', false],
   ];

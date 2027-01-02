@@ -321,7 +321,7 @@
       const doc = f.contentDocument; const win = f.contentWindow;
       const item = [...doc.querySelectorAll('.block')].filter((b) => b.querySelector('.t-strength')).flatMap((b) => [...b.querySelectorAll('.ex')]).find((e) => e.querySelector('.set-row:not(.done) [data-field=r]'));
       if (!item) return;
-      win.scrollTo({ top: item.offsetTop - 60, behavior: 'smooth' });
+      doc.querySelector('#view').scrollTo({ top: item.offsetTop - 60, behavior: 'smooth' });
       const rw = item.querySelector('.rw');
       later(1500, () => { if (rw) { tapAt('session', rw); rw.style.transition = 'box-shadow .4s, background .4s'; rw.style.background = 'rgba(199,184,255,.18)'; rw.style.boxShadow = '0 0 0 4px rgba(199,184,255,.35)'; rw.style.borderRadius = '8px'; rw.style.padding = '1px 4px'; } });
       const row = item.querySelector('.set-row:not(.head):not(.done)');
@@ -336,12 +336,12 @@
   const accents = (sc, sel, kind) => sc.querySelectorAll(sel).forEach((el, k) => later(parseFloat(el.style.animationDelay || '0') * 1000 + 60, () => sfx(kind, k)));
   const actCoach = () => {
     const f = frame('coach');
-    try { f.contentWindow.scrollTo(0, 0); later(3800, () => f.contentWindow.scrollTo({ top: 330, behavior: 'smooth' })); } catch (e) { /* optional */ }
+    try { f.contentDocument.querySelector('#view').scrollTo(0, 0); later(3800, () => f.contentDocument.querySelector('#view').scrollTo({ top: 330, behavior: 'smooth' })); } catch (e) { /* optional */ }
   };
 
   const actProgress = () => {
     const f = frame('progress');
-    try { f.contentWindow.scrollTo(0, 0); later(1500, () => f.contentWindow.scrollTo({ top: 520, behavior: 'smooth' })); later(4200, () => f.contentWindow.scrollTo({ top: 1000, behavior: 'smooth' })); } catch (e) { /* optional */ }
+    try { f.contentDocument.querySelector('#view').scrollTo(0, 0); later(1500, () => f.contentDocument.querySelector('#view').scrollTo({ top: 520, behavior: 'smooth' })); later(4200, () => f.contentDocument.querySelector('#view').scrollTo({ top: 1000, behavior: 'smooth' })); } catch (e) { /* optional */ }
   };
 
   let idx = -1; let t0 = 0; let raf = 0;

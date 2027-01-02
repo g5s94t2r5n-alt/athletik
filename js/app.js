@@ -45,9 +45,8 @@ function toast(msg, ms = 3500) {
 function setView(v) {
   view = v;
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
-  window.scrollTo(0, 0); // erst nach oben, dann neue (evtl. kürzere) Seite – sonst verrutscht iOS die Leiste
   render();
-  window.scrollTo(0, 0);
+  $('#view').scrollTop = 0;
 }
 
 function render() {
@@ -2062,28 +2061,18 @@ document.addEventListener('focusout', (e) => {
   delete t.dataset.prev;
 });
 
-// iOS: Solange die Tastatur offen ist, Navigationsleiste und Start-Knopf ausblenden (sonst schweben sie über
-// der Tastatur oder bleiben danach versetzt stehen). Nach dem Schließen die Scroll-Position neu setzen –
-// das lässt iOS feste Leisten wieder ganz unten zeichnen.
+// iOS schiebt beim Tippen das ganze Fenster hoch und lässt es danach manchmal versetzt stehen.
+// Das Fenster selbst scrollt nie (nur #view), daher nach dem Tippen immer zurück auf 0.
 const isTyping = (el) => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'file', 'button', 'submit'].includes(el.type)));
-const nudgeFixed = () => requestAnimationFrame(() => window.scrollTo(window.scrollX, window.scrollY));
-let kbTimer = null;
-document.addEventListener('focusin', (e) => { if (isTyping(e.target)) { clearTimeout(kbTimer); document.body.classList.add('kb'); } });
-document.addEventListener('focusout', (e) => {
-  if (!isTyping(e.target)) return;
-  clearTimeout(kbTimer);
-  kbTimer = setTimeout(() => {
-    if (isTyping(document.activeElement)) return; // nur ins nächste Feld gewechselt
-    document.body.classList.remove('kb');
-    nudgeFixed();
-  }, 150);
-});
+const resetWindow = () => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; };
+const resetIfIdle = () => { if (!isTyping(document.activeElement)) resetWindow(); };
+document.addEventListener('focusout', () => setTimeout(resetIfIdle, 150));
 if (window.visualViewport) {
-  // Tastatur zu (Ansicht wieder fast so hoch wie das Fenster) → feste Leisten neu ausrichten
-  window.visualViewport.addEventListener('resize', () => { if (window.visualViewport.height > window.innerHeight * 0.85) nudgeFixed(); });
+  // Tastatur zu (Ansicht wieder fast so hoch wie das Fenster), auch wenn das Feld noch den Fokus hat
+  window.visualViewport.addEventListener('resize', () => { const v = window.visualViewport; if (v.scale <= 1.01 && v.height > window.innerHeight * 0.85) resetWindow(); });
 }
-window.addEventListener('orientationchange', () => setTimeout(nudgeFixed, 300));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) nudgeFixed(); });
+window.addEventListener('orientationchange', () => setTimeout(resetIfIdle, 300));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) resetIfIdle(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && healthPending && view === 'progress') { render(); toast('Jetzt „Einfügen“ tippen.'); } });
 
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
@@ -2116,5 +2105,5 @@ if (firstLaunch) showIntro(() => openSetup());
 if (DEMO && params.get('view') === 'setup') openSetup();
 if (DEMO && params.get('view') === 'session') {
   const b = document.querySelector('.t-power') || document.querySelector('.t-strength');
-  if (b) window.scrollTo(0, b.closest('.block').offsetTop - 12);
+  if (b) $('#view').scrollTop = b.closest('.block').offsetTop - 12;
 }

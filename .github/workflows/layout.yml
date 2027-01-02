@@ -1,0 +1,27 @@
+name: Untere Leiste
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-24.04 # passend zur Playwright-Version
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Leiste auf allen Seiten prüfen
+        run: |
+          python3 tools/serve.py >/dev/null 2>&1 &
+          sleep 2
+          node tools/layout-ci.cjs ${{ matrix.browser }}

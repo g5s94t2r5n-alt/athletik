@@ -81,4 +81,5 @@ Nur für den optionalen KI-Wochen-Check: ca. 5–10 Cent pro Check. Alles andere
 | `sw.js` | Offline-Cache |
 | `tools/make_icons.py` | Erzeugt die App-Icons |
 | `tools/simulate.js` | Plan-Simulator: spielt je Ziel mehrere Wochen durch und prüft die Planung (im Browser: `(await import('/tools/simulate.js')).runAll()`) |
+| `tools/layout.js` | Prüft, dass die untere Leiste auf jeder Seite immer sichtbar ist (im Browser: `(await import('/tools/layout.js')).runAll()`); läuft auf GitHub bei jedem Update automatisch in Chromium und WebKit |
 | `tools/serve.py` | Lokaler Testserver ohne Cache |
